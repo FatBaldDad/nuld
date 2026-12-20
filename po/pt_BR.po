@@ -379,12 +379,16 @@ msgid "Write failed (full?)"
 msgstr "Falha ao gravar (cheio?)"
 
 #: src/homemove_io.c
-msgid "Copy differs"
-msgstr "A cópia não confere"
+msgid "Written %lld B, CRC %08X; read back %lld B, CRC %08X"
+msgstr "Escrito %lld B, CRC %08X; relido %lld B, CRC %08X"
 
 #: src/homemove_io.c
-msgid "Move its .bak away, then retry"
-msgstr "Tire o .bak dele e tente de novo"
+msgid "Read again: CRC %08X, %d sectors differ, the first at byte %lld"
+msgstr "Lido de novo: CRC %08X, %d setores diferentes, o primeiro no byte %lld"
+
+#: src/homemove_io.c
+msgid "Copy differs"
+msgstr "A cópia não confere"
 
 #: src/homemove_io.c
 msgid "NULD is already on %s"
@@ -415,6 +419,10 @@ msgid "Free space needed on %s: %d MB"
 msgstr "Espaço livre necessário em %s: %d MB"
 
 #: src/homemove_io.c
+msgid "Not NULD's, left as they are on %s:%s"
+msgstr "Não são do NULD, ficam como estão em %s:%s"
+
+#: src/homemove_io.c
 msgid "Not enough room on %s: %d MB needed"
 msgstr "Não cabe em %s: são necessários %d MB"
 
@@ -429,10 +437,6 @@ msgstr "Parado. O NULD continua em %s como estava"
 #: src/homemove_io.c
 msgid "Copied and checked: %d files (%d were there)"
 msgstr "Copiados e conferidos: %d arquivos (%d já estavam lá)"
-
-#: src/homemove_io.c
-msgid "%d saves that differed kept as .bak on %s"
-msgstr "%d saves diferentes mantidos como .bak em %s"
 
 #: src/homemove_io.c
 msgid "ERROR writing BOOT/NULD.CNF: NULD stays on %s"
@@ -455,8 +459,8 @@ msgid "NULD's copy on %s deleted"
 msgstr "Cópia do NULD em %s apagada"
 
 #: src/homemove_io.c
-msgid "VMC/ stays: the saves of the games on %s"
-msgstr "VMC/ fica: os saves dos jogos em %s"
+msgid "Covers, APPS, POPS and VMC/ stay on %s"
+msgstr "Capas, APPS, POPS e VMC/ ficam em %s"
 
 #: src/launch.c
 msgid "Neutrino missing: copy it to the neutrino/ folder"
@@ -967,12 +971,12 @@ msgid "Cross"
 msgstr "X"
 
 #: src/wizard.c
-msgid "where NULD lives (launcher.elf, nuld/). Choose another medium and press X: NULD, its settings,\ncovers, Neutrino, APPS and the games' saves (VMC/) are copied there and checked, BOOT/NULD.CNF on the\nmemory card points to it and NULD starts again from there. Nothing is deleted. POPS (PS1 games) stays\non the USB: POPStarter only reads it there"
-msgstr "onde o NULD fica (launcher.elf, nuld/). Escolha outra mídia e aperte X: o NULD, suas configurações,\ncapas, Neutrino, APPS e os saves dos jogos (VMC/) são copiados para lá e conferidos, o BOOT/NULD.CNF do\nmemory card passa a apontar para lá e o NULD reinicia de lá. Nada é apagado. O POPS (jogos de PS1)\nfica na USB: o POPStarter só o lê lá"
+msgid "where NULD lives (launcher.elf, nuld/). Choose another medium and press X: NULD itself (launcher.elf,\nits settings in nuld/ and neutrino/) is copied there and checked, BOOT/NULD.CNF on the memory card points\nto it and NULD starts again from there. Nothing is deleted. Covers ([portadas] carpeta), APPS, POPS and the\ngames' saves (VMC/, next to each game) stay where they are"
+msgstr "onde o NULD fica (launcher.elf, nuld/). Escolha outra mídia e aperte X: o próprio NULD (launcher.elf,\nsuas configurações em nuld/ e neutrino/) é copiado para lá e conferido, o BOOT/NULD.CNF do memory card\npassa a apontar para lá e o NULD reinicia de lá. Nada é apagado. As capas ([portadas] carpeta), APPS, POPS e\nos saves dos jogos (VMC/, junto a cada jogo) ficam onde estão"
 
 #: src/wizard.c
-msgid "NULD now runs from here and its old copy is still there. Keep it, or choose Delete and press X\ntwice: launcher.elf, nuld/, neutrino/, covers/ and APPS/ go; VMC/ stays (the saves of the games there)"
-msgstr "O NULD agora roda daqui e a cópia antiga continua lá. Mantenha-a, ou escolha Apagar e aperte X\nduas vezes: saem launcher.elf, nuld/, neutrino/, covers/ e APPS/; VMC/ fica (os saves dos jogos de lá)"
+msgid "NULD now runs from here and its old copy is still there. Keep it, or choose Delete and press X\ntwice: launcher.elf, nuld/ and neutrino/ go; covers/, APPS/, POPS/ and VMC/ stay"
+msgstr "O NULD agora roda daqui e a cópia antiga continua lá. Mantenha-a, ou escolha Apagar e aperte X\nduas vezes: saem launcher.elf, nuld/ e neutrino/; covers/, APPS/, POPS/ e VMC/ ficam"
 
 #: src/wizard.c
 msgid "saved"

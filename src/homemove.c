@@ -7,9 +7,10 @@
 
 const char *const hm_root[HM_N] = {"usb0:", "mx4sio0:", "ata0:", "ilink0:"};
 const char *const hm_label[HM_N] = {"USB", "MX4SIO", "HDD (exFAT)", "iLink"};
-// POPS/ stays: POPStarter reads its VCDs from mass: only (sources.md). The settings folder first (homemove_io.c
-// takes home_dir's name for it), launcher.elf last, so a half copy never has a launcher to start
-const char *const hm_tree[] = {"nuld", "neutrino", "covers", "VMC", "APPS", "conf_apps.cfg", NULL};
+// NULD itself and nothing else (v1.5.1): covers/ follow [portadas] carpeta, a game's VMC/ lives on the game's own
+// source (launch.c), APPS/ and POPS/ stay on the USB (POPStarter reads mass: only). The settings folder first
+// (homemove_io.c takes home_dir's name for it), launcher.elf last, so a half copy never has a launcher to start
+const char *const hm_tree[] = {"nuld", "neutrino", NULL};
 
 int hm_of_src(int t)
 {
@@ -21,10 +22,14 @@ int hm_skip(const char *name)
 	return !strcmp(name, ".") || !strcmp(name, "..") || !strcasecmp(name, HM_OLD);
 }
 
-int hm_keep_bak(const char *rel) { return !strncasecmp(rel, "/VMC/", 5); }
-int hm_delete_ok(const char *top) { return strcasecmp(top, "VMC"); }
-
 int hm_act(long long size, long long dsize) { return dsize == size ? HM_CHECK : HM_COPY; }
+
+long long hm_elf_size(const unsigned char *h, int n)
+{
+	if (n < 52 || memcmp(h, "\x7f" "ELF", 4) || h[4] != 1 || h[5] != 1) return -1; // 32-bit, little endian (the EE's)
+	unsigned shoff = h[32] | h[33] << 8 | h[34] << 16 | (unsigned)h[35] << 24, shent = h[46] | h[47] << 8, shnum = h[48] | h[49] << 8;
+	return shnum ? (long long)shoff + shent * shnum : -1;
+}
 
 #define CLUSTER (128 << 10) // exFAT's on a large disk; FAT32 uses 32 KB: the estimate errs on the safe side
 void hm_add(hm_plan *p, long long size, long long dsize)
@@ -78,9 +83,11 @@ int main(void)
 	assert(hm_of_src(SRC_USB) == HM_USB && hm_of_src(SRC_HDD) == HM_HDD && hm_of_src(SRC_MX4SIO) == HM_MX4SIO);
 	assert(hm_of_src(SRC_ILINK) == HM_ILINK && hm_of_src(SRC_MMCE) == -1 && hm_of_src(SRC_HDL) == -1);
 	assert(hm_skip("..") && hm_skip("OLDHOME.TXT") && !hm_skip("x.bin"));
-	assert(hm_keep_bak("/VMC/SLUS_213.76.bin") && hm_keep_bak("/vmc/NULD.bin") && !hm_keep_bak("/nuld/config.ini"));
-	assert(!hm_delete_ok("VMC") && hm_delete_ok("covers") && hm_delete_ok("nuld"));
-	for (int i = 0; hm_tree[i]; i++) assert(strcasecmp(hm_tree[i], "POPS")); // POPStarter: the USB only
+	// what a move copies is all that deleting the old copy removes: never the user's own folders
+	static const char *const never[] = {"POPS", "VMC", "covers", "APPS", "conf_apps.cfg"};
+	for (int i = 0; hm_tree[i]; i++)
+		for (unsigned k = 0; k < sizeof(never) / sizeof(never[0]); k++) assert(strcasecmp(hm_tree[i], never[k]));
+	assert(!strcmp(hm_tree[0], "nuld") && !strcmp(hm_tree[1], "neutrino") && !hm_tree[2]);
 	hm_plan p = {0};
 	hm_add(&p, 100, -1);           // missing: one cluster
 	hm_add(&p, CLUSTER + 1, 5);    // other size: two
@@ -90,6 +97,11 @@ int main(void)
 	assert(hm_room(&p) == 3LL * CLUSTER + (1 << 20));
 	hm_plan e = {0};
 	hm_add(&e, 5, 5), assert(hm_room(&e) == 0); // all there: no room asked
+	unsigned char eh[52] = {0x7f, 'E', 'L', 'F', 1, 1};
+	eh[33] = 0x10, eh[34] = 0x02, eh[46] = 40, eh[48] = 12; // section headers at 0x21000, 12 of 40 bytes
+	assert(hm_elf_size(eh, 52) == 0x21000 + 480 && hm_elf_size(eh, 51) == -1);
+	eh[48] = 0, assert(hm_elf_size(eh, 52) == -1);              // no section headers: no size to expect
+	eh[48] = 12, eh[5] = 2, assert(hm_elf_size(eh, 52) == -1);  // big endian: not the EE's
 	assert(hm_act(5, -1) == HM_COPY && hm_act(5, 4) == HM_COPY && hm_act(5, 5) == HM_CHECK);
 	char o[64], rel[64];
 	int m;

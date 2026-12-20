@@ -25,8 +25,19 @@
     <p>Newest first. Called ORBIT until v1.1. Each version's zip and checksums are on its release page.</p>
   </header>
 
+  <section class="chapter" id="v1.5.1">
+    <header><b>1.5.1</b><h2 class="mono">not released yet</h2></header>
+    <div>
+      <p>Moving NULD to an MX4SIO card works: a fixed MX4SIO driver, and the move copies only NULD itself.</p>
+      <h3>Fixed</h3>
+      <ul><li><b>Moving NULD to an MX4SIO card stopped with "Copy differs" on launcher.elf.</b> The MX4SIO driver NULD carried (the one in the ps2dev v2.0 toolchain) lacks two later fixes: after a transfer that stopped part way, it retried from the first sector instead of the next one, so a write could put data in the wrong place and a read could return the wrong sectors, both reported as fine. NULD now builds the driver itself with those fixes, plus one of its own: a sector the card rejects is written again instead of skipped. The memory card launcher uses the same driver.</li><li><b>A file that reads back wrong is read again, then written again.</b> If the second read matches, the first read was the bad one and the file stays; if not, the file is written once more. Both attempts go to <code>launcher.txt</code>.</li><li><b>The move copies only NULD</b>: <code>launcher.elf</code>, <code>nuld/</code> and <code>neutrino/</code>. Covers (where <b>Covers on</b> says), apps (<code>APPS/</code>), PS1 games (<code>POPS/</code>) and each game's saves (<code>VMC/</code>, next to the game) stay where they are, and deleting the old copy only removes what a move copies. A partial copy from v1.5 is picked up where it stopped: files already there and equal are skipped, and the covers, saves and apps v1.5 copied are left as they are and listed.</li><li><b>The move writes to <code>launcher.txt</code></b> (it wrote nowhere on a console): each file with its size and time, and for a file that does not match, the sizes, CRCs and the first byte that differs. The summary on screen shows those numbers too.</li><li><code>launcher.elf</code> is copied from the drive NULD runs from when the running file is not a whole <code>launcher.elf</code>.</li></ul>
+      <h3>Known issues</h3>
+      <ul><li><b>Apps after a move.</b> NULD lists the apps of the drive it runs from: after moving it to MX4SIO, apps left on the USB do not show. Copy <code>APPS/</code> over by hand if you want them there.</li></ul>
+    </div>
+  </section>
+
   <section class="chapter" id="v1.5">
-    <header><b>1.5</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.5</b><h2 class="mono">2026-12-19 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.5">download</a></h2></header>
     <div>
       <p>NULD on any drive, moved there from the console, an update notice that says what's new, and every game option explained.</p>
       <h3>New</h3>
@@ -39,7 +50,7 @@
   </section>
 
   <section class="chapter" id="v1.4">
-    <header><b>1.4</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.4</b><h2 class="mono">2026-12-10 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.4">download</a></h2></header>
     <div>
       <p>Your settings from a phone or PC, favourites, ZSO games, and a setup panel in tabs.</p>
       <h3>New</h3>
@@ -54,7 +65,7 @@
   </section>
 
   <section class="chapter" id="v1.3">
-    <header><b>1.3</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.3</b><h2 class="mono">2026-11-19 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.3">download</a></h2></header>
     <div>
       <p>Themes: twelve looks for the launcher, a selector in the setup panel, and themes anybody can make.</p>
       <h3>New</h3>
@@ -67,7 +78,7 @@
   </section>
 
   <section class="chapter" id="v1.2.14">
-    <header><b>1.2.14</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.14</b><h2 class="mono">2026-11-17 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.14">download</a></h2></header>
     <div>
       <p>Covers from your home server, the interface in Portuguese, and the PlayStation 2 logo before the games.</p>
       <h3>New</h3>
@@ -76,7 +87,7 @@
   </section>
 
   <section class="chapter" id="v1.2.13">
-    <header><b>1.2.13</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.13</b><h2 class="mono">2026-11-15 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.13">download</a></h2></header>
     <div>
       <p>Apps from your home server, OPL's ART folder, and square covers for PS1 games and apps.</p>
       <h3>New</h3>
@@ -85,7 +96,7 @@
   </section>
 
   <section class="chapter" id="v1.2.12">
-    <header><b>1.2.12</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.12</b><h2 class="mono">2026-11-08 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.12">download</a></h2></header>
     <div>
       <p>The splash counts the games on your home server.</p>
       <h3>Fixed</h3>
@@ -94,7 +105,7 @@
   </section>
 
   <section class="chapter" id="v1.2.11">
-    <header><b>1.2.11</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.11</b><h2 class="mono">2026-11-08 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.11">download</a></h2></header>
     <div>
       <p>Fixes a black screen after the splash.</p>
       <h3>Fixed</h3>
@@ -105,7 +116,7 @@
   </section>
 
   <section class="chapter" id="v1.2.8">
-    <header><b>1.2.8</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.8</b><h2 class="mono">2026-11-08 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.8">download</a></h2></header>
     <div>
       <p>Faster covers and achievements in the launcher, covers for apps.</p>
       <h3>Faster</h3>
@@ -129,7 +140,7 @@
   </section>
 
   <section class="chapter" id="v1.2.6">
-    <header><b>1.2.6</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.6</b><h2 class="mono">2026-11-08 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.6">download</a></h2></header>
     <div>
       <p>Save icons for the games on your home server.</p>
       <h3>New</h3>
@@ -138,7 +149,7 @@
   </section>
 
   <section class="chapter" id="v1.2.5">
-    <header><b>1.2.5</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.5</b><h2 class="mono">2026-11-07 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.5">download</a></h2></header>
     <div>
       <p>Achievement unlocks show up in the game.</p>
       <h3>New</h3>
@@ -149,7 +160,7 @@
   </section>
 
   <section class="chapter" id="v1.2.4">
-    <header><b>1.2.4</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.4</b><h2 class="mono">2026-11-07 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.4">download</a></h2></header>
     <div>
       <p>The in-game menu can no longer leave a game frozen.</p>
       <h3>Fixed</h3>
@@ -158,7 +169,7 @@
   </section>
 
   <section class="chapter" id="v1.2.3">
-    <header><b>1.2.3</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.3</b><h2 class="mono">2026-11-07 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.3">download</a></h2></header>
     <div>
       <p>Achievements inside games, for real this time, and a lighter agent.</p>
       <h3>Fixed</h3>
@@ -167,7 +178,7 @@
   </section>
 
   <section class="chapter" id="v1.2.2">
-    <header><b>1.2.2</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.2</b><h2 class="mono">2026-11-07 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.2">download</a></h2></header>
     <div>
       <p>Achievements work again.</p>
       <h3>Fixed</h3>
@@ -176,7 +187,7 @@
   </section>
 
   <section class="chapter" id="v1.2.1">
-    <header><b>1.2.1</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2.1</b><h2 class="mono">2026-11-07 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2.1">download</a></h2></header>
     <div>
       <p>Fix for a freeze with achievements on.</p>
       <h3>Fixed</h3>
@@ -185,7 +196,7 @@
   </section>
 
   <section class="chapter" id="v1.2">
-    <header><b>1.2</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.2</b><h2 class="mono">2026-11-05 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.2">download</a></h2></header>
     <div>
       <p>ORBIT is now <b>NULD</b>: a new name, a new look, and nothing to redo on your USB drive.</p>
       <p><b>Website, screenshots, manual:</b> <a href="https://danielnuld.github.io/nuld/">https://danielnuld.github.io/nuld/</a></p>
@@ -197,7 +208,7 @@
   </section>
 
   <section class="chapter" id="v1.1">
-    <header><b>1.1</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.1</b><h2 class="mono">2026-10-12 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.1">download</a></h2></header>
     <div>
       <p>Setup without a PC, updates without a PC, and CRT TVs.</p>
       <p><b>Website, screenshots, setup guide:</b> <a href="https://danielnuld.github.io/ps2-launcher/">https://danielnuld.github.io/ps2-launcher/</a></p>
@@ -211,7 +222,7 @@
   </section>
 
   <section class="chapter" id="v1.0.2">
-    <header><b>1.0.2</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.0.2</b><h2 class="mono">2026-10-05 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.0.2">download</a></h2></header>
     <div>
       <p>A small one: covers show up right away again.</p>
       <p><b>Website, screenshots, setup guide:</b> <a href="https://danielnuld.github.io/ps2-launcher/">https://danielnuld.github.io/ps2-launcher/</a></p>
@@ -224,7 +235,7 @@
   </section>
 
   <section class="chapter" id="v1.0.1">
-    <header><b>1.0.1</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.0.1</b><h2 class="mono">2026-10-05 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.0.1">download</a></h2></header>
     <div>
       <p>Fixes for what people found in v1.0. Thanks to everyone who opened an issue!</p>
       <p><b>Website, screenshots, setup guide:</b> <a href="https://danielnuld.github.io/ps2-launcher/">https://danielnuld.github.io/ps2-launcher/</a></p>
@@ -238,7 +249,7 @@
   </section>
 
   <section class="chapter" id="v1.0">
-    <header><b>1.0</b><h2 class="mono">not released yet</h2></header>
+    <header><b>1.0</b><h2 class="mono">2026-10-04 · <a href="https://github.com/danielnuld/nuld/releases/tag/v1.0">download</a></h2></header>
     <div>
       <p>ORBIT's first public release: a game launcher for a real PlayStation 2.</p>
       <p><b>Website, screenshots, setup guide:</b> <a href="https://danielnuld.github.io/ps2-launcher/">https://danielnuld.github.io/ps2-launcher/</a></p>

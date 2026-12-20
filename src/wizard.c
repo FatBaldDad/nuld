@@ -34,12 +34,12 @@ ini w_cfg;                  // render thread while open; the icon thread reads i
 static int w_tab, w_row[12], w_n; // the tab's rows: >= 0 an index of settings[], < 0 R_*
 static int w_cur, w_card, w_card0, w_fmcb, w_lang0; // the source checkbox under the cursor; the stub's card (and at open); FMCB's choice; lang at open
 static int w_hm, w_oldc; // "NULD on": the medium chosen (HM_*, -1 the home when it is none of them); the old copy: 0 keep, 1 delete, 2 asked
-static const char hm_help[] = N_("where NULD lives (launcher.elf, nuld/). Choose another medium and press X: NULD, its settings,\n"
-	"covers, Neutrino, APPS and the games' saves (VMC/) are copied there and checked, BOOT/NULD.CNF on the\n"
-	"memory card points to it and NULD starts again from there. Nothing is deleted. POPS (PS1 games) stays\n"
-	"on the USB: POPStarter only reads it there");
+static const char hm_help[] = N_("where NULD lives (launcher.elf, nuld/). Choose another medium and press X: NULD itself (launcher.elf,\n"
+	"its settings in nuld/ and neutrino/) is copied there and checked, BOOT/NULD.CNF on the memory card points\n"
+	"to it and NULD starts again from there. Nothing is deleted. Covers ([portadas] carpeta), APPS, POPS and the\n"
+	"games' saves (VMC/, next to each game) stay where they are");
 static const char hm_old_help[] = N_("NULD now runs from here and its old copy is still there. Keep it, or choose Delete and press X\n"
-	"twice: launcher.elf, nuld/, neutrino/, covers/ and APPS/ go; VMC/ stays (the saves of the games there)");
+	"twice: launcher.elf, nuld/ and neutrino/ go; covers/, APPS/, POPS/ and VMC/ stay");
 volatile int w_job, w_done;       // for the icon thread (libmc): 1 read the FMCB configs, 2 save; w_done when over
 static char *fmcb_txt[2];         // each card's FREEMCB.CNF with FMCB_ROOM bytes to grow, NULL if none
 static int fmcb_len[2];

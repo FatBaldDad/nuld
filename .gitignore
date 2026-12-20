@@ -13,3 +13,5 @@ openspec/
 !.claude/skills/
 !.claude/agents/
 .claude/skills/openspec-*/
+third_party/mx4sio_bd/obj/
+third_party/mx4sio_bd/*.irx

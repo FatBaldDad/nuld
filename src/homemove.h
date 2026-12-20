@@ -6,12 +6,10 @@ enum { HM_USB, HM_MX4SIO, HM_HDD, HM_ILINK, HM_N };
 extern const char *const hm_root[HM_N];  // "usb0:", "mx4sio0:", "ata0:", "ilink0:": never mass0:, any BDM device
 extern const char *const hm_label[HM_N]; // the row's value
 int hm_of_src(int src_type);             // the home's SRC_* (sources.h) -> HM_*; -1: MMCE, APA partition
-extern const char *const hm_tree[];      // what is copied besides launcher.elf: folders and files at the root, NULL-ended
+extern const char *const hm_tree[];      // what is copied besides launcher.elf, and all an old-copy delete removes; NULL-ended
 #define HM_ELF "/launcher.elf"           // where launcher.elf goes on the new home (the memory-card search runs it there)
 #define HM_OLD "oldhome.txt"             // in the new home's nuld/: where the old copy is, until kept or deleted
 int hm_skip(const char *name);           // a name the copy leaves out (., .., the old-copy marker)
-int hm_keep_bak(const char *rel);        // a target file that differs is kept as <rel>.bak first: VMC/ (saves)
-int hm_delete_ok(const char *top);       // deleting the old copy removes this tree; not VMC/: the old medium's games use it
 
 enum { HM_COPY, HM_CHECK };
 int hm_act(long long size, long long dsize); // dsize -1 (missing) or another size: copy; same size: compare CRCs
@@ -23,8 +21,10 @@ int hm_arg0(int m, char *out, int n);                 // the new home's argv[0] 
 int hm_old_line(int m, const char *rel, char *out, int n); // oldhome.txt: "usb0:/APPS/NULD/launcher.elf" (rel "" = none)
 int hm_old_parse(const char *s, int *m, char *rel, int n); // back: 1 if it names a medium
 unsigned hm_crc(unsigned crc, const void *buf, int n);     // CRC-32 (zlib's), start with 0
+long long hm_elf_size(const unsigned char *h, int n);      // the size a stripped ELF has by its header (section headers
+                                                           // last); -1 not an EE ELF. Checks launcher.elf's source
 
-// homemove_io.c (the console side)
+// homemove_io.c (the console side). Each file's size, time and, on a mismatch, CRCs go to launcher.txt (ra_log)
 extern volatile long long hm_done, hm_total; // the copy's bytes so far / in all (icon thread; the panel's bar)
 extern volatile int hm_phase;                // 1 checking, 2 copying
 extern char hm_cur[64];                      // the file being copied

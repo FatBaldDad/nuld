@@ -38,7 +38,15 @@ boot/loader/loader.elf: boot/loader/loader.c boot/loader/linkfile
 $(B)/loader_elf.c: boot/loader/loader.elf | $(B)
 	$(PS2SDK)/bin/bin2c $< $@ loader_elf
 
-$(B)/boot_elf.c: boot/boot.c src/iop.c src/exec.c src/homeroot.c src/homeroot.h boot/loader/loader.elf | $(B)
+# mx4sio_bd_mini: ps2sdk's, built here with the fixes the toolchain's copy lacks (third_party/mx4sio_bd/README.md)
+MX4SIO_IRX = third_party/mx4sio_bd/mx4sio_bd_mini.irx
+$(MX4SIO_IRX): $(wildcard third_party/mx4sio_bd/src/*) third_party/mx4sio_bd/Makefile
+	$(MAKE) -C third_party/mx4sio_bd
+
+$(B)/mx4sio_bd_mini_irx.c: $(MX4SIO_IRX) | $(B)
+	$(PS2SDK)/bin/bin2c $< $@ mx4sio_bd_mini_irx
+
+$(B)/boot_elf.c: boot/boot.c src/iop.c src/exec.c src/homeroot.c src/homeroot.h boot/loader/loader.elf $(MX4SIO_IRX) | $(B)
 	$(MAKE) APP=boot all && $(PS2SDK)/bin/bin2c boot.elf $@ boot_elf
 
 $(B)/ps2hdd_bdm_irx.c: | $(B) # the file name has a dash, the C symbol cannot
@@ -73,7 +81,7 @@ nuld_hash: tools/nuld_hash.c src/achievements.c src/achievements_io.c src/iso.c 
 	cc -std=gnu99 -O2 -Wall -Wno-deprecated-declarations -Isrc -I. -DSELFTEST -DSELFTEST_LIB -DNULD_HASH -static $^ -lcrypto -lpthread -o $@
 
 clean:
-	rm -rf $(B) *.elf nuld_hash
+	rm -rf $(B) *.elf nuld_hash third_party/mx4sio_bd/obj third_party/mx4sio_bd/*.irx third_party/mx4sio_bd/*.elf
 	$(MAKE) -C boot/loader clean
 
 ifneq ($(PS2SDK),) # test and nuld_hash build on the host alone

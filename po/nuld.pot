@@ -378,11 +378,15 @@ msgid "Write failed (full?)"
 msgstr ""
 
 #: src/homemove_io.c
-msgid "Copy differs"
+msgid "Written %lld B, CRC %08X; read back %lld B, CRC %08X"
 msgstr ""
 
 #: src/homemove_io.c
-msgid "Move its .bak away, then retry"
+msgid "Read again: CRC %08X, %d sectors differ, the first at byte %lld"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Copy differs"
 msgstr ""
 
 #: src/homemove_io.c
@@ -414,6 +418,10 @@ msgid "Free space needed on %s: %d MB"
 msgstr ""
 
 #: src/homemove_io.c
+msgid "Not NULD's, left as they are on %s:%s"
+msgstr ""
+
+#: src/homemove_io.c
 msgid "Not enough room on %s: %d MB needed"
 msgstr ""
 
@@ -427,10 +435,6 @@ msgstr ""
 
 #: src/homemove_io.c
 msgid "Copied and checked: %d files (%d were there)"
-msgstr ""
-
-#: src/homemove_io.c
-msgid "%d saves that differed kept as .bak on %s"
 msgstr ""
 
 #: src/homemove_io.c
@@ -454,7 +458,7 @@ msgid "NULD's copy on %s deleted"
 msgstr ""
 
 #: src/homemove_io.c
-msgid "VMC/ stays: the saves of the games on %s"
+msgid "Covers, APPS, POPS and VMC/ stay on %s"
 msgstr ""
 
 #: src/launch.c
@@ -966,11 +970,11 @@ msgid "Cross"
 msgstr ""
 
 #: src/wizard.c
-msgid "where NULD lives (launcher.elf, nuld/). Choose another medium and press X: NULD, its settings,\ncovers, Neutrino, APPS and the games' saves (VMC/) are copied there and checked, BOOT/NULD.CNF on the\nmemory card points to it and NULD starts again from there. Nothing is deleted. POPS (PS1 games) stays\non the USB: POPStarter only reads it there"
+msgid "where NULD lives (launcher.elf, nuld/). Choose another medium and press X: NULD itself (launcher.elf,\nits settings in nuld/ and neutrino/) is copied there and checked, BOOT/NULD.CNF on the memory card points\nto it and NULD starts again from there. Nothing is deleted. Covers ([portadas] carpeta), APPS, POPS and the\ngames' saves (VMC/, next to each game) stay where they are"
 msgstr ""
 
 #: src/wizard.c
-msgid "NULD now runs from here and its old copy is still there. Keep it, or choose Delete and press X\ntwice: launcher.elf, nuld/, neutrino/, covers/ and APPS/ go; VMC/ stays (the saves of the games there)"
+msgid "NULD now runs from here and its old copy is still there. Keep it, or choose Delete and press X\ntwice: launcher.elf, nuld/ and neutrino/ go; covers/, APPS/, POPS/ and VMC/ stay"
 msgstr ""
 
 #: src/wizard.c
