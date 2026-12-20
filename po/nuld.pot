@@ -50,6 +50,62 @@ msgid "Physical (slot 1)"
 msgstr ""
 
 #: src/config.c
+msgid "Off"
+msgstr ""
+
+#: src/config.c
+msgid "Type 1"
+msgstr ""
+
+#: src/config.c
+msgid "Type 2"
+msgstr ""
+
+#: src/config.c
+msgid "Type 3"
+msgstr ""
+
+#: src/config.c
+msgid "Only with 480p/1080i"
+msgstr ""
+
+#: src/config.c
+msgid "Favourites carry the FAV tag and show in the list's FAV filter."
+msgstr ""
+
+#: src/config.c
+msgid "Default: the one in NULD setup. Native: the game's own mode, as on a CRT. 480p and 1080i: forced, sharper on a modern TV. Black screen or a broken picture? Try another."
+msgstr ""
+
+#: src/config.c
+msgid "Only with 480p or 1080i. If the picture shakes, flickers or shows only half the lines, try Type 1 (the one OPL uses), then 2 and 3."
+msgstr ""
+
+#: src/config.c
+msgid "Per-game virtual: a card file of its own, made on first play. Shared virtual: one card file for all games. Physical: the card in slot 1."
+msgstr ""
+
+#: src/config.c
+msgid "Reads without the real drive's timing. Some games only run well this way from USB (Ratatouille, Spyro); others break. Leave it off unless the game needs it."
+msgstr ""
+
+#: src/config.c
+msgid "Each disc read finishes before the game goes on. Try it if the game freezes while loading."
+msgstr ""
+
+#: src/config.c
+msgid "Takes Neutrino's hooks out while the game runs, for games that freeze with them (the Jak games). It also turns off 480p/1080i and the in-game menu."
+msgstr ""
+
+#: src/config.c
+msgid "Tells the game its disc is dual-layer. Only for the few games that need it (Rock Band 2)."
+msgstr ""
+
+#: src/config.c
+msgid "Adds a safety margin to each IOP memory block, for games that write past their buffers and crash or freeze (Treasure Planet)."
+msgstr ""
+
+#: src/config.c
 msgid "; NULD - per-game options (triangle menu)\n; video = nativo | 480p | 1080i, compat = 1-3, gc = Neutrino modes (0 2 3 5 7),\n; mc = juego | compartida | fisica, favorito = si (PS1 games and apps too, by title)\n"
 msgstr ""
 
@@ -134,6 +190,10 @@ msgid "%-7s not found\n"
 msgstr ""
 
 #: src/games.c
+msgid "PS1     need NULD on the USB\n"
+msgstr ""
+
+#: src/games.c
 msgid "NETWORK Neutrino's (UDPBD / UDPFS), IP %s\n"
 msgstr ""
 
@@ -151,6 +211,26 @@ msgstr ""
 
 #: src/games.c
 msgid "fixed"
+msgstr ""
+
+#: src/home.c
+msgid "Install now"
+msgstr ""
+
+#: src/home.c
+msgid "Later"
+msgstr ""
+
+#: src/home.c
+msgid "Don't remind me of this version"
+msgstr ""
+
+#: src/home.c
+msgid "up to %d.%d MB"
+msgstr ""
+
+#: src/home.c
+msgid "No notes for this version"
 msgstr ""
 
 #: src/home.c
@@ -198,11 +278,15 @@ msgid "ACHIEVEMENTS"
 msgstr ""
 
 #: src/home.c
-msgid "Save"
+msgid "Close"
 msgstr ""
 
 #: src/home.c
-msgid "Close"
+msgid "Choose"
+msgstr ""
+
+#: src/home.c
+msgid "Save"
 msgstr ""
 
 #: src/home.c
@@ -277,6 +361,102 @@ msgstr ""
 msgid "COVERS: NETWORK ERROR (%d)"
 msgstr ""
 
+#: src/homemove_io.c
+msgid "Cannot read %s"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Cannot read"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Cannot write"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Write failed (full?)"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Copy differs"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Move its .bak away, then retry"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "NULD is already on %s"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "MX4SIO and MMCE do not go together"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Could not load the %s driver"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "%s not found (FAT32 or exFAT)"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Not enough memory"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "To copy: %d files, %d MB"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Free space needed on %s: %d MB"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Not enough room on %s: %d MB needed"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Nothing was left on %s"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Stopped. NULD stays on %s as it was"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Copied and checked: %d files (%d were there)"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "%d saves that differed kept as .bak on %s"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "ERROR writing BOOT/NULD.CNF: NULD stays on %s"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "No memory card: start %s yourself"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "The copy on %s is kept"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "Some files on %s could not be deleted"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "NULD's copy on %s deleted"
+msgstr ""
+
+#: src/homemove_io.c
+msgid "VMC/ stays: the saves of the games on %s"
+msgstr ""
+
 #: src/launch.c
 msgid "Neutrino missing: copy it to the neutrino/ folder"
 msgstr ""
@@ -346,6 +526,10 @@ msgid "ISO name too long for Neutrino: shorten it"
 msgstr ""
 
 #: src/launcher.c
+msgid "No nuld/ folder on USB, MX4SIO, iLink or HDD: retrying"
+msgstr ""
+
+#: src/launcher.c
 msgid "Starting USB"
 msgstr ""
 
@@ -370,7 +554,7 @@ msgid "Boot stub installed on the memory card: BOOT/NULD.ELF"
 msgstr ""
 
 #: src/launcher.c
-msgid "NULD %s available: START to update"
+msgid "NULD %s available: START to see what's new"
 msgstr ""
 
 #: src/launcher.c
@@ -379,6 +563,10 @@ msgstr ""
 
 #: src/launcher.c
 msgid "Achievements: no server"
+msgstr ""
+
+#: src/launcher.c
+msgid "Not reminded of this version"
 msgstr ""
 
 #: src/launcher.c
@@ -602,6 +790,14 @@ msgid "si = at boot, with the network cable in, check for a new NULD version (in
 msgstr ""
 
 #: src/settings.c
+msgid "Skipped version"
+msgstr ""
+
+#: src/settings.c
+msgid "a version not to be told about (set by \"Don't remind me of this version\"); empty = tell about every one"
+msgstr ""
+
+#: src/settings.c
 msgid "RetroAchievements: si = ask the home xeRAbora client whether the game has achievements (with the\nnetwork cable in), no = no achievements at all"
 msgstr ""
 
@@ -770,6 +966,14 @@ msgid "Cross"
 msgstr ""
 
 #: src/wizard.c
+msgid "where NULD lives (launcher.elf, nuld/). Choose another medium and press X: NULD, its settings,\ncovers, Neutrino, APPS and the games' saves (VMC/) are copied there and checked, BOOT/NULD.CNF on the\nmemory card points to it and NULD starts again from there. Nothing is deleted. POPS (PS1 games) stays\non the USB: POPStarter only reads it there"
+msgstr ""
+
+#: src/wizard.c
+msgid "NULD now runs from here and its old copy is still there. Keep it, or choose Delete and press X\ntwice: launcher.elf, nuld/, neutrino/, covers/ and APPS/ go; VMC/ stays (the saves of the games there)"
+msgstr ""
+
+#: src/wizard.c
 msgid "saved"
 msgstr ""
 
@@ -814,6 +1018,22 @@ msgid "Update NULD to %s"
 msgstr ""
 
 #: src/wizard.c
+msgid "%s - X: copy NULD there"
+msgstr ""
+
+#: src/wizard.c
+msgid "X again: delete"
+msgstr ""
+
+#: src/wizard.c
+msgid "Delete"
+msgstr ""
+
+#: src/wizard.c
+msgid "Keep"
+msgstr ""
+
+#: src/wizard.c
 msgid "Settings from your phone or PC"
 msgstr ""
 
@@ -846,7 +1066,27 @@ msgid "X: close"
 msgstr ""
 
 #: src/wizard.c
+msgid "Checking %s..."
+msgstr ""
+
+#: src/wizard.c
+msgid "Copying"
+msgstr ""
+
+#: src/wizard.c
+msgid "Deleting"
+msgstr ""
+
+#: src/wizard.c
+msgid "Old copy on %s"
+msgstr ""
+
+#: src/wizard.c
 msgid "Boot stub on"
+msgstr ""
+
+#: src/wizard.c
+msgid "NULD on"
 msgstr ""
 
 #: src/wizard.c

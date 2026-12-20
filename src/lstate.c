@@ -33,9 +33,10 @@ const char *kind_label(int i)
 	return cv[i].kind == K_DISC ? _("DISC") : cv[i].kind == K_APP ? "APP" : cv[i].kind == K_PS1 ? "PS1" : cv[i].cd ? "CD" : "DVD";
 }
 
-// the launcher's own device (#8): mass0:, or mmce0: / mmce1: when started from an MMCE (argv[0]); its files live there
-char homedev[8] = "mass0:";
-char STATE_INI[32], NEUTRINO[40], CONFIG[32], GAMES_INI[32], RA_DIR[24], NDIR[24], LOG_TXT[24];
+// the launcher's own device (#8, phase 19): mass0: (the USB), ata0:, pfs0:, mx4sio0:, ilink0:, mmce0: / mmce1:, as
+// homeroot.c found it from argv[0] (loader thread, before config.ini); its files live there
+char homedev[12] = "mass0:";
+char STATE_INI[32], NEUTRINO[40], CONFIG[32], GAMES_INI[32], RA_DIR[24], NDIR[24], LOG_TXT[28];
 char COVERS[24]; // <homedev>/covers, or the [portadas] carpeta source's (covers_dir, loader thread, before any cover)
 const char *home_dir = "nuld"; // the settings folder; ORBIT's "orbit" when load_config could not move it
 void home_paths(void)

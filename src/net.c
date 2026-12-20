@@ -61,24 +61,19 @@ int http_location(const char *buf, int body, char *out, int n) // a redirect's "
 #include <arpa/inet.h>
 #include <wolfssl/options.h>
 #include <wolfssl/ssl.h>
+#include "homeroot.h"
 
 // /dev/urandom for wolfSSL (the open/read link wraps): net_io.c, in both builds
 
 #define IRX(m) extern unsigned char m##_irx[]; extern unsigned int size_##m##_irx
-IRX(ps2dev9); IRX(netman); IRX(smap);
+IRX(netman); IRX(smap);
 volatile int net_busy;
 int net_mtu;
 char net_why[64]; // the last https_get failure, for the log
 volatile int net_got; // bytes of the response so far (#15: the update's progress bar)
 static int net_on; // net_up succeeded: the EE stack is registered with netman
 
-int net_dev9(void)
-{
-	static int st; // 0 not tried, 1 loaded, -1 failed
-	int r = 0;
-	if (!st) st = SifExecModuleBuffer(ps2dev9_irx, size_ps2dev9_irx, 0, NULL, &r) >= 0 && r != 1 ? 1 : -1;
-	return st == 1;
-}
+int net_dev9(void) { return drv_dev9(); } // loaded once, shared with the HDD (homeroot.c)
 
 static int wait_for(int (*ok)(void), int secs) // the ps2sdk sample waits 10 s
 {

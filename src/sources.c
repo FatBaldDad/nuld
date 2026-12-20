@@ -25,9 +25,9 @@
 #include "sources.h"
 #include "net.h"
 #include "lang.h"
+#include "homeroot.h"
 
-#define IRX(m) extern unsigned char m##_irx[]; extern unsigned int size_##m##_irx
-IRX(ata_bd); IRX(ps2hdd_bdm); IRX(mx4sio_bd_mini); IRX(iLinkman); IRX(IEEE1394_bd_mini); IRX(mmceman);
+// the block drivers are loaded once in homeroot.c (drv_*): the home may have needed one first
 
 const char *const src_key[SRC_N] = {"usb", "hdd", "hdl", "mx4sio", "ilink", "mmce", "udpbd", "udpfs"};
 const char *const src_bsd[SRC_N] = {"usb", "ata", "ata", "mx4sio", "ilink", "mmce", "udpbd", "udpfs"};
@@ -100,18 +100,6 @@ static int add(int type, const char *root, int quarters)
 	return 1;
 }
 
-static int mmce_up; // mmceman: 0 not tried, 1 loaded, -1 failed (loaded once: the home may have needed it first)
-static int mmce_load(void)
-{
-	if (!mmce_up) mmce_up = load(mmceman_irx, size_mmceman_irx, NULL, 0) ? 1 : -1;
-	return mmce_up > 0;
-}
-
-int src_home(const char *root) // #8: NULD started from an MMCE: its driver before config.ini; 0 for the USB
-{
-	return !strncmp(root, "mmce", 4) && mmce_load() && mounted(root, 20);
-}
-
 static int apa_disk(void) // sector 0 of hdd0: carries "APA" at byte 4 (nhddl hdl.c checkAPAHeader)
 {
 	static u8 sec[512] __attribute__((aligned(64)));
@@ -140,29 +128,29 @@ static void neutrino_ip(const char *ndir, const char *name, const char *ip)
 const char *src_init(unsigned mask, const char *ip, const char *ndir, int udpfs_mount)
 {
 	const char *why = NULL;
-	if (mask & 1u << SRC_HDD && (!net_dev9() || !load(ata_bd_irx, size_ata_bd_irx, NULL, 0)))
+	if (mask & 1u << SRC_HDD && !drv_ata())
 		FAIL(SRC_HDD, _("Could not load the hard disk driver"));
 	else if (mask & 1u << SRC_HDD) {
 		if (!add(SRC_HDD, "ata0:", 12)) { // no FAT / exFAT partition: an APA disk with HD Loader games?
-			static const char a[] = "-o\0" "4\0" "-n\0" "20"; // 4 descriptors, 20 buffers (Neutrino bsdfs-hdl.toml)
-			if (load(ps2hdd_bdm_irx, size_ps2hdd_bdm_irx, a, sizeof(a)) && mounted("hdd0:", 8) && apa_disk())
+			if (drv_hdd() && mounted("hdd0:", 8) && apa_disk())
 				src[nsrc].type = SRC_HDL, src[nsrc].unit = 0, strcpy(src[nsrc].root, "hdd0:"), nsrc++;
 			else FAIL(SRC_HDD, _("Hard disk not found (exFAT or HD Loader)"));
 		}
 	}
-	if (mask & 1u << SRC_USB && !add(SRC_USB, "mass0:", 20)) // only when NULD runs from an MMCE (#8)
+	// usb0:, not mass0:: with another BDM home (or the HDD above) mass0: is whichever device mounted first
+	if (mask & 1u << SRC_USB && !add(SRC_USB, "usb0:", 20))
 		FAIL(SRC_USB, _("USB drive not found"));
-	if (mask & 1u << SRC_MX4SIO && mmce_up > 0) // NULD runs from an MMCE: same SIO2 port
+	if (mask & 1u << SRC_MX4SIO && src[0].type == SRC_MMCE) // NULD runs from an MMCE: same SIO2 port
 		mask &= ~(1u << SRC_MX4SIO), FAIL(SRC_MX4SIO, _("MX4SIO does not go with NULD on an MMCE"));
 	if (mask & 1u << SRC_MX4SIO && mask & 1u << SRC_MMCE) // both on the SIO2 of slot 2 (nhddl README)
 		mask &= ~(1u << SRC_MMCE), FAIL(SRC_MMCE, _("MX4SIO and MMCE do not go together: using MX4SIO"));
-	if (mask & 1u << SRC_MX4SIO && (!load(mx4sio_bd_mini_irx, size_mx4sio_bd_mini_irx, NULL, 0) || !add(SRC_MX4SIO, "mx4sio0:", 12)))
+	if (mask & 1u << SRC_MX4SIO && (!drv_mx4sio() || !add(SRC_MX4SIO, "mx4sio0:", 12)))
 		FAIL(SRC_MX4SIO, _("MX4SIO card not found"));
-	if (mask & 1u << SRC_ILINK && (!load(iLinkman_irx, size_iLinkman_irx, NULL, 0) ||
-	                               !load(IEEE1394_bd_mini_irx, size_IEEE1394_bd_mini_irx, NULL, 0) || !add(SRC_ILINK, "ilink0:", 16)))
+	if (mask & 1u << SRC_ILINK && (!drv_ilink() || !add(SRC_ILINK, "ilink0:", 16)))
 		FAIL(SRC_ILINK, _("iLink disk not found"));
-	// mmceman also when the MMCE is no game source: a MemCard PRO 2 / SD2PSX gets the game ID (#2, as nhddl)
-	int mmce = !(mask & 1u << SRC_MX4SIO) && mmce_load();
+	// mmceman also when the MMCE is no game source: a MemCard PRO 2 / SD2PSX gets the game ID (#2, as nhddl);
+	// drv_mmce says no while MX4SIO's driver is up (wanted here, or loaded by the home search)
+	int mmce = !(mask & 1u << SRC_MX4SIO) && drv_mmce();
 	if (mask & 1u << SRC_MMCE && mmce) {
 		int any = add(SRC_MMCE, "mmce0:", 4);
 		if (!(any |= add(SRC_MMCE, "mmce1:", 0))) FAIL(SRC_MMCE, _("No MMCE found"));

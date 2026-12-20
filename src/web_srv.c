@@ -141,11 +141,16 @@ static void state(jbuf *j) // render thread
 	for (int v = 0; v < MC_N; v++) jb_raw(j, v ? "," : ""), jb_str(j, mc_label(v));
 	jb_raw(j, "],\"gc\":[");
 	for (int v = 0; v < 5; v++) jb_raw(j, v ? "," : ""), jb_str(j, gc_names(v));
+	jb_raw(j, "],\"cp\":[");
+	for (int v = 0; v < 4; v++) jb_raw(j, v ? "," : ""), jb_str(j, _(compat_labels[v]));
+	jb_raw(j, "],\"oh\":["); // the △ rows' help, in their order (OPT_*)
+	for (int v = 0; v < OPT_ROWS; v++) jb_raw(j, v ? "," : ""), jb_str(j, _(opt_help[v]));
+	jb_raw(j, "],\"na\":"), jb_str(j, _(compat_na)); // the compat row with native video
 	static const char *favs[64]; // the sections with favorito = si: one pass over juegos.ini, not one per game
 	int nf = 0;
 	for (int k = 0; k < games.n && nf < 64; k++)
 		if (!strcasecmp(games.kv[k].key, "favorito") && !strcasecmp(games.kv[k].val, "si")) favs[nf++] = games.kv[k].sec;
-	jb_raw(j, "],\"g\":[");
+	jb_raw(j, ",\"g\":[");
 	for (int i = 1, first = 1; i < ncv; i++) {
 		const entry *e = &cv[i];
 		jb_raw(j, first ? "{\"i\":" : ",{\"i\":"), first = 0;

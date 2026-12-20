@@ -57,11 +57,12 @@ static int vmc_ready(int i) // phase 14: the game's virtual card exists, or is c
 	return ok;
 }
 
-char self_path[128]; // this ELF as it was started (argv[0]), for restart_self
+char self_path[128];  // this ELF as a file the loader opens ("pfs0:/APPS/NULD/launcher.elf"), for restart_self
+char self_arg0[128]; // its argv[0] as another launcher passes it ("hdd0:__common:pfs:/..."; phase 19), for NULD.CNF
 
 void restart_self(void) // the setup wizard saved (#15): start NULD again, as launch() leaves for an app
 {
-	char *argv[2] = {self_path, ""};
+	char *argv[2] = {self_path, self_arg0}; // phase 19: an APA home's pfs0: is unmounted by the IOP reset
 	web_stop(); // the web config's server: its sockets closed before the network goes down (v1.5-1)
 	ra_launching = 1, ra_abort = 1;
 	for (int t = 0; t < 150 && ra_busy; t++) usleep(10000);

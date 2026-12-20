@@ -25,5 +25,6 @@ icon *load_icon(int i);
 extern volatile int stub_install, stub_new; // install: load_config; new: icon thread, cleared by the render thread
 int mc_write(int port, const char *path, const void *data, int n);
 int stub_write(int port);
+int stub_home(void); // NULD.CNF names self_arg0 (a moved home); a bit per card that has it
 extern u8 icon_stack[0x10000];
 void icon_thread(void *arg);

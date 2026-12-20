@@ -31,7 +31,7 @@ compartida.
   instante y conservan todas las funciones.
 - **Memory cards virtuales**, una por juego (o una compartida), creadas la primera vez que juegas, en el mismo
   dispositivo del juego.
-- **Opciones por juego** (△): modo de video forzado a 480p o 1080i, modos de compatibilidad, memory card. Sin 720p:
+- **Opciones por juego** (△): modo de video forzado a 480p o 1080i, modos de compatibilidad, memory card, cada uno explicado en pantalla. Sin 720p:
   el GS solo escala líneas por números enteros, así que las ~448 líneas de un juego saldrían aplastadas o recortadas;
   1080i es lo que mejor llena un televisor HD.
 - **Favoritos**: marca un juego desde su panel △ (también juegos de PS1 y apps) y el filtro FAV los reúne.
@@ -51,7 +51,7 @@ compartida.
 - **Discos, PS1 y aplicaciones**: inicia el disco de la unidad, juegos de PS1 con POPStarter y homebrew desde `APPS/`.
 - **Inglés, español o portugués (Brasil)** (`config.ini [ui] idioma`), incluidos el menú dentro del juego y los comentarios del archivo de
   configuración.
-- Aplicación complementaria: [ORBIT Jellyfin](https://github.com/danielnuld/orbit-jellyfin), tu biblioteca de
+- Aplicación complementaria: [NULD Jellyfin](https://github.com/danielnuld/nuld-jellyfin), tu biblioteca de
   Jellyfin en la PS2.
 
 ## Inicio rápido

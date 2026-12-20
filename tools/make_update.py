@@ -22,6 +22,44 @@ FILES = [  # asset, path on the USB, built file
     ("cdvdman_emu.irx", "neutrino/modules/cdvdman_emu.irx", "dist/neutrino/modules/cdvdman_emu.irx"),  # ZSO
 ]
 KEY_HOST, KEY = "nuld", "~/.orbit/update-key.pem"
+NOTE_MAX, NOTES = 127, 4  # update.h: note[...][128], UPD_NOTES
+
+
+def notice(ver):  # the update notice's lines (roadmap v1.4): date, and what's new per language, signed with the rest
+    """docs/releases/release-<ver>.md: an optional block
+         <!-- notice
+         en: Power off and restart from the setup panel.
+         es: Apagar y reiniciar desde el panel de configuración.
+         pt: Desligar e reiniciar pelo painel de configuração.
+         -->
+    gives up to NOTES lines per language; without its en lines, the notes' first paragraph is the English one.
+    The date is today's (UTC), or NULD_RELEASE_DATE."""
+    import datetime
+    date = os.environ.get("NULD_RELEASE_DATE") or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    out = [f"date = {date}"]
+    path = os.path.join(ROOT, "docs", "releases", f"release-{ver}.md")
+    if not os.path.exists(path):
+        print(f"no {path}: the notice shows no notes")
+        return out
+    md = open(path, encoding="utf-8").read()
+    notes = {}
+    m = re.search(r"<!--\s*notice\s*\n(.*?)-->", md, re.S)
+    for line in (m.group(1).splitlines() if m else []):
+        if re.match(r"^(es|en|pt):\s*\S", line):
+            lg, text = line.split(":", 1)
+            notes.setdefault(lg, []).append(text.strip())
+    if "en" not in notes:  # the first paragraph, cut at sentences into lines that fit
+        para = re.sub(r"\s+", " ", re.sub(r"<!--.*?-->", "", md, flags=re.S).strip().split("\n\n")[0]).strip()
+        cur = ""
+        for s in re.split(r"(?<=[.:!?])\s+", para):
+            cur = (cur + " " + s).strip() if len(cur) + len(s) + 1 <= NOTE_MAX else (notes.setdefault("en", []).append(cur) or s)
+        if cur:
+            notes.setdefault("en", []).append(cur)
+    for lg, ls in notes.items():
+        if len(ls) > NOTES or any(len(l.encode()) > NOTE_MAX for l in ls):
+            sys.exit(f"{path}: notice {lg}: at most {NOTES} lines of {NOTE_MAX} bytes")
+        out += [f"note.{lg} = {l}" for l in ls]
+    return out
 
 
 def main():
@@ -34,7 +72,7 @@ def main():
     if built != ver and not only:
         sys.exit(f"launcher.h NULD_VERSION is {built}, not {ver}: bump it and rebuild")
     os.makedirs(out, exist_ok=True)
-    lines = [f"version = {ver}"]
+    lines = [f"version = {ver}"] + notice(ver)
     for asset, dest, path in FILES:
         if only and asset not in only:
             continue

@@ -10,7 +10,7 @@ through a fork of Neutrino. User docs are in the wiki and `site/`; this file is 
   - screens: `home`, `views`, `wizard` (setup panel)
   - games: `games` (sources, catalog, status), `launch` (Neutrino argv, IGR)
   - storage: `config` (config.ini, juegos.ini, per-game options), `saves` (memory cards, VMC, icons, boot stub),
-    `covers`
+    `covers`, `homeroot` (the home device from argv[0] and the block drivers, shared with the boot stub)
   - background: `disc`, `sound`, `ra` (achievements), `selfupd`
 - `src/launcher.h`: shared types and the externs of what no part owns (`lstate.c`). Each extern says which thread
   writes it.

@@ -96,6 +96,7 @@
         <tr><td>[portadas] carpeta</td><td>usb, hdd, mx4sio, ilink, mmce, udpbd</td><td>Where the covers live: the USB, or a game source with a disk of its own (faster from an internal HDD). Existing covers are not moved</td></tr>
         <tr><td>[logros] activos</td><td>si, no</td><td>RetroAchievements through the xeRAbora client</td></tr>
         <tr><td>[actualizaciones] buscar</td><td>si, no</td><td>Look for a new NULD release at boot</td></tr>
+        <tr><td>[actualizaciones] omitir</td><td>a version, or empty</td><td>A version not to be told about; set by the update notice's Don't remind me</td></tr>
         <tr><td>[igr] menu</td><td>a button combo</td><td>The in-game menu's combo; also reiniciar and apagar</td></tr>
       </table></div>
     </div>
@@ -124,7 +125,7 @@
         <figcaption>Fig. 3, △ on a PS2 game.</figcaption>
       </figure>
       <p>The card at the top right shows the game's newest save and its 3D icon: from the virtual card, or from the physical one in slot 1 when you choose it here.</p>
-      <p>Video mode (480p or 1080i, forced), Neutrino's compatibility modes for games that need them, and the memory card: the game's own, the shared one or the physical one. The choices are saved in <code>nuld/juegos.ini</code>.</p>
+      <p>Video mode (480p or 1080i, forced), Neutrino's compatibility modes for games that need them, and the memory card: the game's own, the shared one or the physical one. The bottom of the panel says what the selected row does and when to try it. Video compatibility (Off, Type 1, 2, 3) changes how the forced video mode reports the interlaced field to the game; it only applies with 480p or 1080i, so with the native mode the row reads "Only with 480p/1080i". Neutrino already turns on the known fix for the games on its own list. The choices are saved in <code>nuld/juegos.ini</code>.</p>
     </div>
   </section>
 

@@ -26,7 +26,7 @@ Called ORBIT until v1.1. Upgrading keeps everything: the first boot moves `orbit
 - **Every source Neutrino knows**: USB, internal HDD (exFAT or HD Loader), MX4SIO, iLink, MMCE, UDPBD, and a
   **home game server** (udpfs + NULD's catalog service) whose games list instantly and keep every feature.
 - **Virtual memory cards**, one per game (or one shared), created on first play, on the game's own device.
-- **Per-game options** (△): video mode forced to 480p or 1080i, compatibility modes, memory card. No 720p: the GS
+- **Per-game options** (△): video mode forced to 480p or 1080i, compatibility modes, memory card, each explained on screen. No 720p: the GS
   only scales lines by whole numbers, so a game's ~448 lines would come out squashed or cropped; 1080i fills an HDTV best.
 - **Favourites**: mark a game from its △ panel (PS1 games and apps too) and the FAV filter lists them.
 - **Settings from your phone or PC**: the setup panel's PHONE tab (START, with the network up) shows an address
@@ -44,7 +44,7 @@ Called ORBIT until v1.1. Upgrading keeps everything: the first boot moves `orbit
   achievements on your profile.
 - **Discs, PS1 and apps**: boots the disc in the drive, PS1 games through POPStarter, and homebrew from `APPS/`.
 - **English, Spanish or Portuguese (Brazil)** (`config.ini [ui] idioma`), including the in-game menu and the config file's comments.
-- Companion app: [ORBIT Jellyfin](https://github.com/danielnuld/orbit-jellyfin), your Jellyfin library on the PS2.
+- Companion app: [NULD Jellyfin](https://github.com/danielnuld/nuld-jellyfin), your Jellyfin library on the PS2.
 
 ## Quick start
 

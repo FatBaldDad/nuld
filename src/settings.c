@@ -51,6 +51,8 @@ const setting settings[] = {
 	   "moved: copy the covers folder over, or they are made again")},
 	{"actualizaciones", "buscar", "si", "si|no", SET_UPDATES, {NULL}, N_("Check for updates"),
 	 N_("si = at boot, with the network cable in, check for a new NULD version (installed with START)")},
+	{"actualizaciones", "omitir", "", NULL, SET_UPDATES, {NULL}, N_("Skipped version"),
+	 N_("a version not to be told about (set by \"Don't remind me of this version\"); empty = tell about every one")},
 	{"logros", "activos", "si", "si|no", SET_ACH, {NULL}, "RetroAchievements",
 	 N_("RetroAchievements: si = ask the home xeRAbora client whether the game has achievements (with the\n"
 	   "network cable in), no = no achievements at all")},

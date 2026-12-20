@@ -11,13 +11,14 @@
 #include "web_srv.h"
 #include "net.h"
 #include "qrcodegen.h"
+#include "homemove.h"
 
 // ---- setup panel (#15, roadmap v1.4): one tab per section of the settings model (settings.c), L1 / R1 between them;
 // every config.ini key is a row. The panel edits a copy of cfg (w_cfg) and START saves it; the memory card rows
 // put the boot stub on a chosen card and set how FreeMcBoot 1.966 starts it (fmcb.c). Opens by itself on the first
 // boot (no config.ini) and with START; saving restarts NULD only when the sources or the network changed (read at
 // boot). ponytail: free text (IPs, servers, combos) is shown, not edited: no keyboard on the pad (v1.5 web config) ----
-enum { R_CARD = -1, R_FMCB = -2, R_UPD = -3, R_VER = -4, R_WEB = -5 }; // the panel's own rows, after (or before) the model's
+enum { R_CARD = -1, R_FMCB = -2, R_UPD = -3, R_VER = -4, R_WEB = -5, R_HOME = -6, R_OLD = -7 }; // the panel's own rows, after (or before) the model's
 static const char *const w_tabs[SET_N + 1] = {N_("GAMES"), N_("DISPLAY"), N_("NETWORK"), "JELLYFIN", "MEMORY CARD", N_("ACHIEVEMENTS"), N_("SYSTEM"),
 	N_("PHONE")};
 #define W_WEB SET_N // the web config's tab (roadmap v1.5-1): only with the network up, the server runs while it is open
@@ -32,6 +33,13 @@ int wiz = -1;               // the selected row of the tab, -1 closed
 ini w_cfg;                  // render thread while open; the icon thread reads it to save
 static int w_tab, w_row[12], w_n; // the tab's rows: >= 0 an index of settings[], < 0 R_*
 static int w_cur, w_card, w_card0, w_fmcb, w_lang0; // the source checkbox under the cursor; the stub's card (and at open); FMCB's choice; lang at open
+static int w_hm, w_oldc; // "NULD on": the medium chosen (HM_*, -1 the home when it is none of them); the old copy: 0 keep, 1 delete, 2 asked
+static const char hm_help[] = N_("where NULD lives (launcher.elf, nuld/). Choose another medium and press X: NULD, its settings,\n"
+	"covers, Neutrino, APPS and the games' saves (VMC/) are copied there and checked, BOOT/NULD.CNF on the\n"
+	"memory card points to it and NULD starts again from there. Nothing is deleted. POPS (PS1 games) stays\n"
+	"on the USB: POPStarter only reads it there");
+static const char hm_old_help[] = N_("NULD now runs from here and its old copy is still there. Keep it, or choose Delete and press X\n"
+	"twice: launcher.elf, nuld/, neutrino/, covers/ and APPS/ go; VMC/ stays (the saves of the games there)");
 volatile int w_job, w_done;       // for the icon thread (libmc): 1 read the FMCB configs, 2 save; w_done when over
 static char *fmcb_txt[2];         // each card's FREEMCB.CNF with FMCB_ROOM bytes to grow, NULL if none
 static int fmcb_len[2];
@@ -58,7 +66,11 @@ static void w_tab_set(int t)
 	for (int i = 0; i < settings_n && w_n < 9; i++) // the layout holds 6 (settings selftest), w_row 12
 		if (settings[i].section == t) w_row[w_n++] = i;
 	if (t == SET_CARDS) w_row[w_n++] = R_CARD, w_row[w_n++] = R_FMCB;
-	if (t == SET_UPDATES) w_row[w_n++] = R_VER;
+	if (t == SET_UPDATES) {
+		w_row[w_n++] = R_HOME;
+		if (hm_old_m >= 0) w_row[w_n++] = R_OLD;
+		w_row[w_n++] = R_VER;
+	}
 }
 
 void wiz_open(void)
@@ -67,9 +79,18 @@ void wiz_open(void)
 	const char *ip = set_get(&cfg, "red", "ip");
 	snprintf(w_ip, sizeof(w_ip), "%s", strcasecmp(ip, "dhcp") ? ip : "");
 	w_card0 = w_card = mcn[0] >= 0 ? 0 : mcn[1] >= 0 ? 1 : -1, w_fmcb = 0;
+	w_hm = hm_of_src(src[0].type), w_oldc = 0;
 	w_tab_set(upd_avail ? SET_UPDATES : w_first ? SET_DISPLAY : SET_GAMES); // the first boot starts on the language
 	w_nsum = 0, w_done = 0, w_job = 1;
 	SignalSema(icon_sema);
+}
+
+void wiz_open_old(void) // NULD runs from a new home: the panel offers to delete the old copy (keep is the default)
+{
+	wiz_open();
+	w_tab_set(SET_UPDATES);
+	for (int r = 0; r < w_n; r++)
+		if (w_row[r] == R_OLD) wiz = r;
 }
 
 volatile int cfg_write_req; // config.ini to be written from cfg (the phone's changes, L2+R2): the icon thread does it
@@ -147,6 +168,8 @@ void wiz_job(void) // icon thread, woken by wiz_open, by Save and by cfg_write_r
 		}
 	else if (job == 2) wiz_save();
 	else if (job == 3) update_install(), w_restart = 1, w_quiet = 0, job = 2; // its summary, like a save
+	else if (job == 4) w_restart = hm_move(w_hm), w_quiet = 0, job = 2;       // "NULD on": the copy, then its summary
+	else if (job == 5 || job == 6) hm_old_job(job == 6), w_restart = w_quiet = 0, job = 2;
 	if (job) w_job = 0, w_done = job;
 }
 
@@ -193,6 +216,12 @@ static void w_value(int r, char *a, int n, int *on) // the row's value in words;
 		else snprintf(a, n, _("Item in FMCB's menu"));
 		break;
 	case R_UPD: snprintf(a, n, _("Update NULD to %s"), upd.version); break;
+	case R_HOME:
+		if (w_hm < 0) snprintf(a, n, "%s", src_label[(int)src[0].type]);
+		else if (w_hm == hm_of_src(src[0].type)) snprintf(a, n, "%s", hm_label[w_hm]);
+		else snprintf(a, n, _("%s - X: copy NULD there"), hm_label[w_hm]);
+		break;
+	case R_OLD: snprintf(a, n, "%s", w_oldc == 2 ? _("X again: delete") : w_oldc ? _("Delete") : _("Keep")); break;
 	default: snprintf(a, n, "NULD %s", NULD_VERSION), *on = 0;
 	}
 }
@@ -204,6 +233,11 @@ static int wiz_change(int d) // left / right on the selected row; 0 if it does n
 	if (!s) {
 		if (k == R_CARD && mcn[0] >= 0 && mcn[1] >= 0) return w_card = !w_card, 1;
 		if (k == R_FMCB && w_done >= 1 && w_fmcb_card() >= 0) return w_fmcb = (w_fmcb + d + W_NLK + 2) % (W_NLK + 2), 1;
+		if (k == R_HOME) { // the four media, and the home itself when it is none of them (MMCE, APA)
+			int m = HM_N + (hm_of_src(src[0].type) < 0), i = ((w_hm < 0 ? HM_N : w_hm) + d + m) % m;
+			return w_hm = i == HM_N ? -1 : i, 1;
+		}
+		if (k == R_OLD) return w_oldc = !w_oldc, 1;
 		return 0;
 	}
 	char v[INI_VAL];
@@ -250,14 +284,23 @@ static int wiz_toggle(void) // X on the sources row; 0 if refused (the last one 
 
 void wiz_input(unsigned pressed, unsigned rep) // render thread, while open and not saving
 {
-	if (wiz < 0 || wiz >= w_n) return;
+	if (wiz < 0 || wiz >= w_n || w_job >= 3) return; // a long job (update, home move) runs to its summary
 	const setting *s = w_set();
 	int k = w_row[wiz], src_row = s && s->vals && strchr(s->vals, ',');
+	if (pressed & (PAD_UP | PAD_DOWN | PAD_L1 | PAD_R1) && w_oldc == 2) w_oldc = 1; // the delete is asked again
 	if (pressed & (PAD_L1 | PAD_R1)) w_tab_set((w_tab + (pressed & PAD_R1 ? 1 : w_ntabs() - 1)) % w_ntabs()), play(S_MOVE, 70);
 	else if (pressed & PAD_DOWN) { if (wiz < w_n - 1) wiz++, w_cur = 0, play(S_MOVE, 70); else if (!rep) play(S_EDGE, 80); }
 	else if (pressed & PAD_UP) { if (wiz > 0) wiz--, w_cur = 0, play(S_MOVE, 70); else if (!rep) play(S_EDGE, 80); }
 	else if (pressed & PAD_CROSS && src_row) play(wiz_toggle() ? S_MOVE : S_EDGE, 70);
 	else if (pressed & PAD_CROSS && k == R_UPD) { if (w_job == 0) w_job = 3, SignalSema(icon_sema), play(S_CONFIRM, 80); }
+	else if (pressed & PAD_CROSS && k == R_HOME) {
+		if (w_job == 0 && w_hm >= 0 && w_hm != hm_of_src(src[0].type)) w_job = 4, SignalSema(icon_sema), play(S_CONFIRM, 80);
+		else play(S_EDGE, 80);
+	}
+	else if (pressed & PAD_CROSS && k == R_OLD) {
+		if (w_oldc == 1) w_oldc = 2, play(S_MOVE, 70);
+		else if (w_job == 0) w_job = w_oldc ? 6 : 5, SignalSema(icon_sema), play(S_CONFIRM, 80);
+	}
 	else if (pressed & (PAD_RIGHT | PAD_CROSS)) play(wiz_change(1) ? S_MOVE : S_EDGE, 70);
 	else if (pressed & PAD_LEFT) play(wiz_change(-1) ? S_MOVE : S_EDGE, 70);
 	else if (pressed & PAD_START && w_job) play(S_EDGE, 80); // still reading the memory cards
@@ -282,7 +325,7 @@ static void wiz_chips(int x, int ry, int sel, unsigned mask) // the sources row'
 	}
 }
 
-static int wrap(const char *t, int w, char lines[][128], int max) // greedy word wrap in the mono font; lines made
+int wrap(const char *t, int w, char lines[][128], int max) // greedy word wrap in the mono font; lines made
 {
 	int n = 0;
 	char word[128];
@@ -369,9 +412,22 @@ void wiz_panel(void) // design: the claude.ai canvas of roadmap v1.5-1 (TV board
 		gfx_text(&gfx_font_ui, x + 28, ry + 10, _("Saving..."), ACID);
 		return;
 	}
-	if (w_done == 2 || w_job == 3) { // the summary (an update fills it as it goes)
+	if (w_done == 2 || w_job >= 3) { // the summary (an update or a home move fills it as it goes)
 		for (int k = 0; k < w_nsum; k++, ry += 40) gfx_text(&gfx_font_mono, x + 28, ry + 10, w_sum[k], TEXT);
-		if (w_job != 3) gfx_text(&gfx_font_ui, x + 28, y + h - 50, w_restart ? _("X: restart NULD") : _("X: close"), ACID);
+		if (w_job < 3) gfx_text(&gfx_font_ui, x + 28, y + h - 50, w_restart ? _("X: restart NULD") : _("X: close"), ACID);
+		else if (w_job >= 4) { // the home move: what it is on, and its bar
+			int pct = hm_total > 0 ? (int)(100 * hm_done / hm_total) : 0, by = y + h - 70, bw = w - 56 - 70;
+			pct = pct > 100 ? 100 : pct;
+			if (w_job == 4 && hm_phase == 1) snprintf(a, sizeof(a), _("Checking %s..."), hm_label[w_hm]);
+			else snprintf(a, sizeof(a), "%s %s", w_job == 4 ? _("Copying") : _("Deleting"), hm_cur);
+			gfx_text(&gfx_font_mono, x + 28, by - 34, a, TEXT2);
+			if (w_job == 4 && hm_phase == 2) {
+				gfx_rect(x + 28, by + 4, bw, 6, STEEL);
+				gfx_rect(x + 28, by + 4, bw * pct / 100, 6, ACID);
+				snprintf(a, sizeof(a), "%d%%", pct);
+				gfx_text(&gfx_font_mono, x + w - 28 - gfx_text_width(&gfx_font_mono, a), by - 3, a, TEXT);
+			}
+		}
 		else if (upd_phase && upd_k >= 0) { // the current file: its download, then its write to the USB
 			int size = upd.f[upd_k].size, got = upd_phase == 1 ? net_got : upd_done, pct = size > 0 ? (int)(100LL * got / size) : 0;
 			pct = pct > 100 ? 100 : pct;
@@ -409,7 +465,10 @@ void wiz_panel(void) // design: the claude.ai canvas of roadmap v1.5-1 (TV board
 			gfx_text(&gfx_font_ui, x + (w - gfx_text_width(&gfx_font_ui, a)) / 2, ry + 8, a, r == wiz ? TEXT : ACID);
 			continue;
 		}
-		const char *lab = s ? _(s->label) : k == R_CARD ? _("Boot stub on") : k == R_FMCB ? "FreeMcBoot" : _("Version");
+		char ol[48];
+		if (k == R_OLD) snprintf(ol, sizeof(ol), _("Old copy on %s"), hm_old_m >= 0 ? hm_label[hm_old_m] : "-");
+		const char *lab = s ? _(s->label) : k == R_CARD ? _("Boot stub on") : k == R_FMCB ? "FreeMcBoot" : k == R_HOME ? _("NULD on") :
+		                  k == R_OLD ? ol : _("Version");
 		gfx_text(&gfx_font_ui, x + 28, ry + 8, lab, r == wiz ? TEXT : TEXT2);
 		if (s && s->vals && strchr(s->vals, ',')) { wiz_chips(x + w - 24, ry, r == wiz, src_mask(w_get(s))); continue; }
 		w_value(r, a, sizeof(a), &on);
@@ -417,6 +476,8 @@ void wiz_panel(void) // design: the claude.ai canvas of roadmap v1.5-1 (TV board
 	}
 	const char *help = NULL; // the selected key's help (config.ini's comment), at the bottom
 	if (cs) for (int i = w_row[wiz]; i >= 0 && !(help = settings[i].help); i--) {}
+	if (wiz < w_n && w_row[wiz] == R_HOME) help = hm_help;
+	if (wiz < w_n && w_row[wiz] == R_OLD) help = hm_old_help;
 	if (wiz < w_n && w_row[wiz] == R_FMCB && w_fmcb > 1 && w_fmcb <= W_NLK && w_fmcb_card() >= 0) { // what that button runs now
 		char key[24], cur[64];
 		snprintf(key, sizeof(key), "LK_%s_E1", w_lk[w_fmcb - 1]);

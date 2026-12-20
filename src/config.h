@@ -23,9 +23,13 @@ extern const char gc_modes[];
 extern const char *const gc_name_l[5];
 extern const char *const mc_labels[MC_N];
 #define mc_label(i) _(mc_labels[i])
+extern const char *const compat_labels[4]; // Off, Type 1-3: Neutrino's -gsm=v:c field flipping
+extern const char *const opt_help[OPT_ROWS]; // each △ row's help (N_()): the panel's foot and the web config
+extern const char compat_na[]; // the compat row's value when it does not apply (N_())
 int game_video(int i);
 int game_mc(int i);
 int game_compat(int i);
+int compat_applies(int i); // the game's video is 480p or 1080i: launch.c only then adds c to -gsm
 int game_gc(int i, int k);
 const char *game_key(int i); // its juegos.ini section: the serial, else the title (PS1 without one, apps)
 int game_fav(int i);

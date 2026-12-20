@@ -9,6 +9,7 @@
 #define UPD_URL "https://github.com/danielnuld/nuld/releases/latest/download/"
 upd_manifest upd;
 volatile int upd_avail; // 1 a newer signed release (toast pending), 2 told
+int upd_row = -1, upd_seen, upd_go; // the notice panel's row (-1 closed); closed once; Install now asked
 static char upd_base[160];
 
 void update_check(void) // loader thread; the network is up for the covers anyway
@@ -24,12 +25,25 @@ void update_check(void) // loader thread; the network is up for the covers anywa
 		snprintf(url, sizeof(url), "%supdate.sig", upd_base);
 		ss = net_fetch(url, g, max, &sbody, &slen);
 		sig = ss == 200 && upd_verify(t + body, len, (unsigned char *)g + sbody, slen);
-		if (sig && upd_parse(t + body, &upd) && upd_newer(upd.version, NULD_VERSION)) upd_avail = 1;
+		if (sig && upd_parse(t + body, &upd) && upd_newer(upd.version, NULD_VERSION)) // omitir: no toast, no panel
+			upd_avail = strcasecmp(set_get(&cfg, "actualizaciones", "omitir"), upd.version) ? 1 : 2;
 	}
 	FILE *lf = fopen(LOG_TXT, "a");
 	if (lf) fprintf(lf, "nuld update: %s %d, sig %d %s, latest %s, this %s%s (%s)\n", upd_base, st, ss, sig ? "ok" : "BAD",
 	                sig ? upd.version : "?", NULD_VERSION, upd_avail ? ": NEWER" : "", net_why), fclose(lf);
 	free(t), free(g);
+}
+
+int upd_notice(void) // START opens the notice: a newer version, not put off for good, not closed yet
+{
+	return upd_avail && !upd_seen && strcasecmp(set_get(&cfg, "actualizaciones", "omitir"), upd.version);
+}
+
+int upd_mb10(void) // what installing downloads at most, in tenths of a MB
+{
+	long long b = 0;
+	for (int k = 0; k < upd.n; k++) b += upd.f[k].size;
+	return (int)((b * 10 + (1 << 19)) >> 20);
 }
 
 volatile int upd_k = -1, upd_phase, upd_done; // the file being worked on, 1 downloading / 2 writing, bytes written

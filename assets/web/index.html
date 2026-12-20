@@ -51,9 +51,9 @@ input[type=range]{width:100%;margin-top:10px;accent-color:var(--accent)}
 <script>
 "use strict";
 const T={
-es:{S:"Ajustes",G:"Juegos",tabs:["Juegos","Pantalla","Red","Jellyfin","Memory card","Logros","Sistema"],saved:"Guardado",err:"No se pudo guardar",boot:"Se aplica al reiniciar NULD",off:"Sin conexión con la consola: ¿sigue abierta la pestaña MÓVIL?",search:"Buscar",all:"Todos",fav:"Favoritos",apps:"Apps",video:"Video",mc:"Memory card",compat:"Modo de compatibilidad",gc:"Modos de Neutrino",def:"Por defecto",no:"No",pwset:"(guardada; escribe otra para cambiarla)",none:"Ningún juego",yes:"Sí"},
-en:{S:"Settings",G:"Games",tabs:["Games","Display","Network","Jellyfin","Memory card","Achievements","System"],saved:"Saved",err:"Could not save",boot:"Applies when NULD restarts",off:"No answer from the console: is the PHONE tab still open?",search:"Search",all:"All",fav:"Favourites",apps:"Apps",video:"Video",mc:"Memory card",compat:"Compatibility mode",gc:"Neutrino modes",def:"Default",no:"No",pwset:"(saved; type another to change it)",none:"No games",yes:"Yes"},
-pt:{S:"Ajustes",G:"Jogos",tabs:["Jogos","Tela","Rede","Jellyfin","Memory card","Conquistas","Sistema"],saved:"Salvo",err:"Não foi possível salvar",boot:"Vale ao reiniciar o NULD",off:"Sem resposta do console: a aba CELULAR continua aberta?",search:"Buscar",all:"Todos",fav:"Favoritos",apps:"Apps",video:"Vídeo",mc:"Memory card",compat:"Modo de compatibilidade",gc:"Modos do Neutrino",def:"Padrão",no:"Não",pwset:"(salva; digite outra para mudar)",none:"Nenhum jogo",yes:"Sim"}};
+es:{S:"Ajustes",G:"Juegos",tabs:["Juegos","Pantalla","Red","Jellyfin","Memory card","Logros","Sistema"],saved:"Guardado",err:"No se pudo guardar",boot:"Se aplica al reiniciar NULD",off:"Sin conexión con la consola: ¿sigue abierta la pestaña MÓVIL?",search:"Buscar",all:"Todos",fav:"Favoritos",apps:"Apps",video:"Video",mc:"Memory card",compat:"Compatibilidad de video",gc:"Modos de Neutrino",def:"Por defecto",no:"No",pwset:"(guardada; escribe otra para cambiarla)",none:"Ningún juego",yes:"Sí"},
+en:{S:"Settings",G:"Games",tabs:["Games","Display","Network","Jellyfin","Memory card","Achievements","System"],saved:"Saved",err:"Could not save",boot:"Applies when NULD restarts",off:"No answer from the console: is the PHONE tab still open?",search:"Search",all:"All",fav:"Favourites",apps:"Apps",video:"Video",mc:"Memory card",compat:"Video compatibility",gc:"Neutrino modes",def:"Default",no:"No",pwset:"(saved; type another to change it)",none:"No games",yes:"Yes"},
+pt:{S:"Ajustes",G:"Jogos",tabs:["Jogos","Tela","Rede","Jellyfin","Memory card","Conquistas","Sistema"],saved:"Salvo",err:"Não foi possível salvar",boot:"Vale ao reiniciar o NULD",off:"Sem resposta do console: a aba CELULAR continua aberta?",search:"Buscar",all:"Todos",fav:"Favoritos",apps:"Apps",video:"Vídeo",mc:"Memory card",compat:"Compatibilidade de vídeo",gc:"Modos do Neutrino",def:"Padrão",no:"Não",pwset:"(salva; digite outra para mudar)",none:"Nenhum jogo",yes:"Sim"}};
 const BTN=["L1","L2","R1","R2","L3","R3","START","SELECT","ARRIBA","ABAJO","IZQUIERDA","DERECHA","TRIANGULO","CIRCULO","X","CUADRADO"];
 const BASE=location.pathname.replace(/\/?$/,"/");
 let st,t,tab="S",flt=-1,q="",open=-1;
@@ -95,12 +95,13 @@ function games(m){
  const ch=el("div",{cls:"chips"});for(const[f,n]of[[-1,t.all],[9,"★ "+t.fav],[0,"PS2"],[1,"PS1"],[2,t.apps]])ch.append(el("button",{cls:"chip"+(flt==f?" on":""),onclick:()=>{flt=f;render()}},n));m.append(ch);
  const L=el("div",{id:"gl"});m.append(L);list()}
 function opts(g){
- const d=el("div",{cls:"more"}),sel=(lab,arr,cur,dflt,k)=>{const se=el("select",{onchange:e=>game(g,k,e.target.value)});arr.forEach((n,i)=>se.append(el("option",{value:i},i?n:n+" ("+arr[dflt]+")")));se.value=cur;d.append(el("label",{},lab),se)};
- sel(t.video,st.vid,g.v,g.ev,"video");
- if(!g.hdl)sel(t.mc,st.mc,g.m,g.em,"mc");
- const c=el("select",{onchange:e=>game(g,"compat",e.target.value)});["0","1","2","3"].forEach(x=>c.append(el("option",{value:x},x=="0"?t.no:x)));c.value=g.c;d.append(el("label",{},t.compat),c);
+ const d=el("div",{cls:"more"}),hp=s=>el("div",{cls:"help"},s),sel=(lab,arr,cur,dflt,k,h)=>{const se=el("select",{onchange:e=>game(g,k,e.target.value)});arr.forEach((n,i)=>se.append(el("option",{value:i},i?n:n+" ("+arr[dflt]+")")));se.value=cur;d.append(el("label",{},lab),se,hp(h))};
+ sel(t.video,st.vid,g.v,g.ev,"video",st.oh[1]);
+ if(!g.hdl)sel(t.mc,st.mc,g.m,g.em,"mc",st.oh[3]);
+ const c=el("select",{onchange:e=>game(g,"compat",e.target.value)}),na=g.ev<2;st.cp.forEach((n,x)=>c.append(el("option",{value:x},n)));
+ if(na)c.append(el("option",{value:-1},st.na)),c.value=-1,c.disabled=true;else c.value=g.c;d.append(el("label",{},t.compat),c,hp(st.oh[2]));
  const on=new Set(g.gc),ch=el("div",{cls:"chips"});"02357".split("").forEach((x,k)=>ch.append(el("button",{cls:"chip"+(on.has(x)?" on":""),onclick:()=>{on.has(x)?on.delete(x):on.add(x);game(g,"gc",[...on].join(""))}},st.gc[k])));
- d.append(el("label",{},t.gc),ch);return d}
+ d.append(el("label",{},t.gc),ch);st.gc.forEach((n,k)=>{const e=hp(": "+st.oh[4+k]);e.prepend(el("b",{},n));d.append(e)});return d}
 function list(){
  const L=$("#gl");if(!L)return;L.textContent="";const qq=q.toLowerCase();
  const gs=st.g.filter(g=>(flt<0||(flt==9?g.f:g.k==flt))&&(!qq||g.t.toLowerCase().includes(qq)||g.s.toLowerCase().includes(qq)));

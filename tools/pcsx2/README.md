@@ -17,4 +17,4 @@ tools/pcsx2/key.sh Right; tools/pcsx2/key.sh k   # pad keys: see key.sh
 `PCSX2.ini.in` settings that matter: `Renderer = 14` (Vulkan; OpenGL crashed under Xvfb), `[USB1] Type = Msd`
 with the image path, `[DEV9/Eth] EthApi = Sockets` (the PS2 reaches the host's network, e.g. Jellyfin in Docker).
 `throttle.py` relays :8097 -> :8096 at a fixed rate, for when PCSX2's sockets-mode TCP stalls on bursts.
-Jellyfin (jfplay) and its example session moved to danielnuld/orbit-jellyfin.
+Jellyfin (jfplay) and its example session moved to danielnuld/nuld-jellyfin.

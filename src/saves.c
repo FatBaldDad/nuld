@@ -4,6 +4,7 @@
 #include "games.h"
 #include "views.h"
 #include "wizard.h"
+#include "launch.h"
 
 // ---- saves: root dirs of both cards, read once by the loader (design: phase-3-ui). mcn[p] < 0: no card ----
 sceMcTblGetDir mcdir[2][MAXDIR];
@@ -220,8 +221,8 @@ icon *load_icon(int i)
 }
 
 // ---- In Game Reset (phase 12): the NULD Neutrino fork reboots through rom0:OSDSYS, and FMCB autoboots
-// mc?:/BOOT/NULD.ELF (boot.c, embedded here), which runs mass0:/launcher.elf. The icon thread (the libmc owner)
-// installs it, rewriting it only when it differs ----
+// mc?:/BOOT/NULD.ELF (boot.c, embedded here), which runs the launcher NULD.CNF next to it names (phase 19: the
+// home, wherever it is). The icon thread (the libmc owner) installs both, rewriting each only when it differs ----
 extern unsigned char boot_elf[];
 extern unsigned int size_boot_elf;
 volatile int stub_install, stub_new;  // install wanted; just written (toast)
@@ -241,14 +242,15 @@ int mc_write(int port, const char *path, const void *data, int n) // whole file;
 	return r == n;
 }
 
-static int stub_file(int port, const char *path, int create) // 1 if written now, 0 already the stub (or absent), -1 failed
+// 1 if written now, 0 already that (or absent and !create), -1 failed
+static int stub_file(int port, const char *path, const void *data, int size, int create)
 {
 	int n;
 	u8 *old = mc_read(port, path, &n);
-	int same = old && n == (int)size_boot_elf && !memcmp(old, boot_elf, n);
+	int same = old && n == size && !memcmp(old, data, n);
 	free(old);
 	if (same || (!old && !create)) return 0;
-	int ok = mc_write(port, path, boot_elf, size_boot_elf);
+	int ok = mc_write(port, path, data, size);
 	printf("boot stub to mc%d:%s: %s\n", port, path, ok ? "ok" : "FAILED");
 	return ok ? 1 : -1;
 }
@@ -256,10 +258,13 @@ static int stub_file(int port, const char *path, int create) // 1 if written now
 int stub_write(int port) // 1 if mc<port>:/BOOT/NULD.ELF is this launcher's stub (already, or written now)
 {
 	int r;
+	char cnf[160];
 	mcMkDir(port, 0, "/BOOT"), mcSync(0, NULL, &r);
-	stub_file(port, "/BOOT/ORBIT.ELF", 0); // ORBIT's (until v1.1): updated only where it is, FMCB may still start it
-	r = stub_file(port, "/BOOT/NULD.ELF", 1);
+	stub_file(port, "/BOOT/ORBIT.ELF", boot_elf, size_boot_elf, 0); // ORBIT's (until v1.1): updated only where it is
+	r = stub_file(port, "/BOOT/NULD.ELF", boot_elf, size_boot_elf, 1);
 	if (r > 0) stub_new = 1;
+	if (usb) // the home is up, so self_arg0 names it (D5); the stub reads one line
+		stub_file(port, "/BOOT/NULD.CNF", cnf, snprintf(cnf, sizeof(cnf), "home = %s\n", self_arg0), 1);
 	return r >= 0;
 }
 
@@ -272,6 +277,22 @@ static void install_stub(void)
 	for (int p = 0; p < 2 && port < 0; p++)
 		if (mcn[p] >= 0) port = p;
 	if (port >= 0) stub_write(port); // no memory card: no way back from a game (the launcher still works)
+}
+
+int stub_home(void) // the home moved (homemove_io.c): NULD.CNF from self_arg0 on each card; a bit per card that has it
+{
+	char cnf[160];
+	int n = snprintf(cnf, sizeof(cnf), "home = %s\n", self_arg0), ok = 0;
+	install_stub(); // the stub and its NULD.CNF on the card it goes to
+	for (int p = 0; p < 2; p++) {
+		if (mcn[p] < 0) continue;
+		stub_file(p, "/BOOT/NULD.CNF", cnf, n, 0); // the other card's too, where it has one
+		int k;
+		char *b = mc_read(p, "/BOOT/NULD.CNF", &k);
+		ok |= (b && k == n && !memcmp(b, cnf, n)) << p;
+		free(b);
+	}
+	return ok;
 }
 
 

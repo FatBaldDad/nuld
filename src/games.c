@@ -170,6 +170,11 @@ static int by_title(const void *a, const void *b) // then by source
 	return c ? c : x->src - y->src;
 }
 
+// phase 19: the home's own games are listed when its kind is a source ([juegos] origen); an APA home is the hdd row
+static int home_games(void) { return src_want & 1u << (src[0].type == SRC_HDL ? SRC_HDD : src[0].type); }
+// PS1 only with the home on the USB as mass0: (POPStarter finds its VCD from a mass: argv[0]; D6)
+static int ps1_home(void) { return src[0].type == SRC_USB && !strcmp(homedev, "mass0:"); }
+
 void load_games(void) // PS2 ISOs of every source, PS1 VCDs and apps of the USB: serial, title, covers
 {
 	static ini cfg_app; // APPS/<dir>/title.cfg: "title=" and "boot=" (OPL)
@@ -178,21 +183,21 @@ void load_games(void) // PS2 ISOs of every source, PS1 VCDs and apps of the USB:
 	int n = 1; // cv[0]: the disc drive, filled in by the disc thread
 	cv[0].kind = K_DISC, cv[0].disc = D_NONE;
 	snprintf(cv[0].title, sizeof(cv[0].title), _("No disc"));
-	total_n = (src[0].type == SRC_USB ? count_dir(homedev, "POPS", ".vcd") : 0) + count_dir(homedev, "APPS", NULL);
+	total_n = (ps1_home() ? count_dir(homedev, "POPS", ".vcd") : 0) + count_dir(homedev, "APPS", NULL);
 	for (int s = 0; s < nsrc; s++)
-		if (src[s].type != SRC_HDL && !(src[s].type == SRC_UDPFS && udpfs_cat) && (s || src_want & 1u << src[0].type))
+		if (src[s].type != SRC_HDL && !(src[s].type == SRC_UDPFS && udpfs_cat) && (s || home_games()))
 			total_n += count_dir(src[s].root, "DVD", ".iso") + count_dir(src[s].root, "CD", ".iso");
 	for (int s = 0; s < nsrc; s++) {
-		if (src[s].type == SRC_HDL) {
+		if (src[s].type == SRC_HDL && (s || home_games())) { // an APA home (pfs0:): its HD Loader games
 			hdl_ctx c = {s, n};
 			src_hdl_scan(hdl_add, &c);
 			n = c.n;
 		} else if (src[s].type == SRC_UDPFS && udpfs_cat)
 			n = catalog_load(s, n);
-		else if (s || src_want & 1u << src[0].type) // src[0] is the home: its PS2 games only if it is a source
+		else if (src[s].type != SRC_HDL && (s || home_games())) // src[0] is the home: its PS2 games only if it is a source
 			n = scan_dir(s, 1, scan_dir(s, 0, n));
 	}
-	if (src[0].type == SRC_USB) { // PS1: POPStarter reads mass:
+	if (ps1_home()) { // PS1: POPStarter reads mass:
 		int n0 = n;
 		n = scan_dir(0, 2, n);
 		static char apps[16384]; // the titles POPS installers write in OPL's conf_apps.cfg (#26)
@@ -241,6 +246,7 @@ int status_text(char *b, int max)
 		else if (up) k += snprintf(b + k, max - k, _("%-7s OK, %d games\n"), src_label[t], games);
 		else k += snprintf(b + k, max - k, _("%-7s not found\n"), src_label[t]);
 	}
+	if (k < max && usb && !ps1_home()) k += snprintf(b + k, max - k, _("PS1     need NULD on the USB\n")); // phase 19
 	const char *ip = set_get(&cfg, "red", "ip");
 	if (k >= max) return max - 1;
 	if (net_busy) k += snprintf(b + k, max - k, _("NETWORK Neutrino's (UDPBD / UDPFS), IP %s\n"), ip);

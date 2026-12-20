@@ -51,6 +51,62 @@ msgid "Physical (slot 1)"
 msgstr "Físico (slot 1)"
 
 #: src/config.c
+msgid "Off"
+msgstr "Não"
+
+#: src/config.c
+msgid "Type 1"
+msgstr "Tipo 1"
+
+#: src/config.c
+msgid "Type 2"
+msgstr "Tipo 2"
+
+#: src/config.c
+msgid "Type 3"
+msgstr "Tipo 3"
+
+#: src/config.c
+msgid "Only with 480p/1080i"
+msgstr "Só com 480p/1080i"
+
+#: src/config.c
+msgid "Favourites carry the FAV tag and show in the list's FAV filter."
+msgstr "Os favoritos levam a etiqueta FAV e aparecem no filtro FAV da lista."
+
+#: src/config.c
+msgid "Default: the one in NULD setup. Native: the game's own mode, as on a CRT. 480p and 1080i: forced, sharper on a modern TV. Black screen or a broken picture? Try another."
+msgstr "Padrão: o da configuração do NULD. Nativo: o modo do próprio jogo, como numa CRT. 480p e 1080i: forçados, mais nítidos numa TV moderna. Tela preta ou imagem quebrada? Tente outro."
+
+#: src/config.c
+msgid "Only with 480p or 1080i. If the picture shakes, flickers or shows only half the lines, try Type 1 (the one OPL uses), then 2 and 3."
+msgstr "Só com 480p ou 1080i. Se a imagem treme, pisca ou mostra só metade das linhas, tente o Tipo 1 (o que o OPL usa), depois o 2 e o 3."
+
+#: src/config.c
+msgid "Per-game virtual: a card file of its own, made on first play. Shared virtual: one card file for all games. Physical: the card in slot 1."
+msgstr "Virtual por jogo: um arquivo de cartão próprio, criado na primeira vez que joga. Virtual compartilhado: um arquivo de cartão para todos os jogos. Físico: o cartão do slot 1."
+
+#: src/config.c
+msgid "Reads without the real drive's timing. Some games only run well this way from USB (Ratatouille, Spyro); others break. Leave it off unless the game needs it."
+msgstr "Lê sem os tempos do leitor real. Alguns jogos só rodam bem assim pelo USB (Ratatouille, Spyro); outros quebram. Deixe em Não, a menos que o jogo precise."
+
+#: src/config.c
+msgid "Each disc read finishes before the game goes on. Try it if the game freezes while loading."
+msgstr "Cada leitura do disco termina antes de o jogo continuar. Tente se o jogo trava ao carregar."
+
+#: src/config.c
+msgid "Takes Neutrino's hooks out while the game runs, for games that freeze with them (the Jak games). It also turns off 480p/1080i and the in-game menu."
+msgstr "Tira os ganchos do Neutrino enquanto o jogo roda, para jogos que travam com eles (os Jak). Também desliga 480p/1080i e o menu dentro do jogo."
+
+#: src/config.c
+msgid "Tells the game its disc is dual-layer. Only for the few games that need it (Rock Band 2)."
+msgstr "Diz ao jogo que o disco é de camada dupla. Só para os poucos jogos que precisam (Rock Band 2)."
+
+#: src/config.c
+msgid "Adds a safety margin to each IOP memory block, for games that write past their buffers and crash or freeze (Treasure Planet)."
+msgstr "Adiciona uma margem de segurança a cada bloco de memória do IOP, para jogos que escrevem além dos seus buffers e travam (Treasure Planet)."
+
+#: src/config.c
 msgid "; NULD - per-game options (triangle menu)\n; video = nativo | 480p | 1080i, compat = 1-3, gc = Neutrino modes (0 2 3 5 7),\n; mc = juego | compartida | fisica, favorito = si (PS1 games and apps too, by title)\n"
 msgstr "; NULD - opções por jogo (menu do triângulo)\n; video = nativo | 480p | 1080i, compat = 1-3, gc = modos do Neutrino (0 2 3 5 7),\n; mc = juego | compartida | fisica, favorito = si (também jogos de PS1 e apps, pelo título)\n"
 
@@ -135,6 +191,10 @@ msgid "%-7s not found\n"
 msgstr "%-7s não encontrado\n"
 
 #: src/games.c
+msgid "PS1     need NULD on the USB\n"
+msgstr "PS1     precisam do NULD na USB\n"
+
+#: src/games.c
 msgid "NETWORK Neutrino's (UDPBD / UDPFS), IP %s\n"
 msgstr "REDE    do Neutrino (UDPBD / UDPFS), IP %s\n"
 
@@ -153,6 +213,26 @@ msgstr "REDE    %s (%s)\n"
 #: src/games.c
 msgid "fixed"
 msgstr "fixo"
+
+#: src/home.c
+msgid "Install now"
+msgstr "Instalar agora"
+
+#: src/home.c
+msgid "Later"
+msgstr "Mais tarde"
+
+#: src/home.c
+msgid "Don't remind me of this version"
+msgstr "Não avisar desta versão"
+
+#: src/home.c
+msgid "up to %d.%d MB"
+msgstr "até %d.%d MB"
+
+#: src/home.c
+msgid "No notes for this version"
+msgstr "Esta versão não traz notas"
 
 #: src/home.c
 msgid "COMPATIBILITY MODES (NEUTRINO -GC)"
@@ -199,12 +279,16 @@ msgid "ACHIEVEMENTS"
 msgstr "CONQUISTAS"
 
 #: src/home.c
-msgid "Save"
-msgstr "Salvar"
-
-#: src/home.c
 msgid "Close"
 msgstr "Fechar"
+
+#: src/home.c
+msgid "Choose"
+msgstr "Escolher"
+
+#: src/home.c
+msgid "Save"
+msgstr "Salvar"
 
 #: src/home.c
 msgid "Change"
@@ -278,6 +362,102 @@ msgstr "CAPAS: A REDE ESTÁ COM OS JOGOS (UDP)"
 msgid "COVERS: NETWORK ERROR (%d)"
 msgstr "CAPAS: ERRO DE REDE (%d)"
 
+#: src/homemove_io.c
+msgid "Cannot read %s"
+msgstr "Não foi possível ler %s"
+
+#: src/homemove_io.c
+msgid "Cannot read"
+msgstr "Não foi possível ler"
+
+#: src/homemove_io.c
+msgid "Cannot write"
+msgstr "Não foi possível gravar"
+
+#: src/homemove_io.c
+msgid "Write failed (full?)"
+msgstr "Falha ao gravar (cheio?)"
+
+#: src/homemove_io.c
+msgid "Copy differs"
+msgstr "A cópia não confere"
+
+#: src/homemove_io.c
+msgid "Move its .bak away, then retry"
+msgstr "Tire o .bak dele e tente de novo"
+
+#: src/homemove_io.c
+msgid "NULD is already on %s"
+msgstr "O NULD já está em %s"
+
+#: src/homemove_io.c
+msgid "MX4SIO and MMCE do not go together"
+msgstr "MX4SIO e MMCE não funcionam juntos"
+
+#: src/homemove_io.c
+msgid "Could not load the %s driver"
+msgstr "Não foi possível carregar o driver de %s"
+
+#: src/homemove_io.c
+msgid "%s not found (FAT32 or exFAT)"
+msgstr "%s não encontrado (FAT32 ou exFAT)"
+
+#: src/homemove_io.c
+msgid "Not enough memory"
+msgstr "Memória insuficiente"
+
+#: src/homemove_io.c
+msgid "To copy: %d files, %d MB"
+msgstr "A copiar: %d arquivos, %d MB"
+
+#: src/homemove_io.c
+msgid "Free space needed on %s: %d MB"
+msgstr "Espaço livre necessário em %s: %d MB"
+
+#: src/homemove_io.c
+msgid "Not enough room on %s: %d MB needed"
+msgstr "Não cabe em %s: são necessários %d MB"
+
+#: src/homemove_io.c
+msgid "Nothing was left on %s"
+msgstr "Nada ficou em %s"
+
+#: src/homemove_io.c
+msgid "Stopped. NULD stays on %s as it was"
+msgstr "Parado. O NULD continua em %s como estava"
+
+#: src/homemove_io.c
+msgid "Copied and checked: %d files (%d were there)"
+msgstr "Copiados e conferidos: %d arquivos (%d já estavam lá)"
+
+#: src/homemove_io.c
+msgid "%d saves that differed kept as .bak on %s"
+msgstr "%d saves diferentes mantidos como .bak em %s"
+
+#: src/homemove_io.c
+msgid "ERROR writing BOOT/NULD.CNF: NULD stays on %s"
+msgstr "ERRO ao gravar BOOT/NULD.CNF: o NULD continua em %s"
+
+#: src/homemove_io.c
+msgid "No memory card: start %s yourself"
+msgstr "Sem memory card: inicie %s você mesmo"
+
+#: src/homemove_io.c
+msgid "The copy on %s is kept"
+msgstr "A cópia em %s é mantida"
+
+#: src/homemove_io.c
+msgid "Some files on %s could not be deleted"
+msgstr "Alguns arquivos em %s não puderam ser apagados"
+
+#: src/homemove_io.c
+msgid "NULD's copy on %s deleted"
+msgstr "Cópia do NULD em %s apagada"
+
+#: src/homemove_io.c
+msgid "VMC/ stays: the saves of the games on %s"
+msgstr "VMC/ fica: os saves dos jogos em %s"
+
 #: src/launch.c
 msgid "Neutrino missing: copy it to the neutrino/ folder"
 msgstr "Falta o Neutrino: copie-o para a pasta neutrino/"
@@ -347,6 +527,10 @@ msgid "ISO name too long for Neutrino: shorten it"
 msgstr "Nome do ISO longo demais para o Neutrino: encurte-o"
 
 #: src/launcher.c
+msgid "No nuld/ folder on USB, MX4SIO, iLink or HDD: retrying"
+msgstr "Sem pasta nuld/ na USB, MX4SIO, iLink ou HD: tentando de novo"
+
+#: src/launcher.c
 msgid "Starting USB"
 msgstr "Iniciando USB"
 
@@ -371,8 +555,8 @@ msgid "Boot stub installed on the memory card: BOOT/NULD.ELF"
 msgstr "Inicializador instalado no memory card: BOOT/NULD.ELF"
 
 #: src/launcher.c
-msgid "NULD %s available: START to update"
-msgstr "NULD %s disponível: START para atualizar"
+msgid "NULD %s available: START to see what's new"
+msgstr "NULD %s disponível: START para ver as novidades"
 
 #: src/launcher.c
 msgid "Achievements: no network"
@@ -381,6 +565,10 @@ msgstr "Conquistas: sem rede"
 #: src/launcher.c
 msgid "Achievements: no server"
 msgstr "Conquistas: sem servidor"
+
+#: src/launcher.c
+msgid "Not reminded of this version"
+msgstr "Esta versão não será mais avisada"
 
 #: src/launcher.c
 msgid "Setup saved"
@@ -603,6 +791,14 @@ msgid "si = at boot, with the network cable in, check for a new NULD version (in
 msgstr "si = ao iniciar, com o cabo de rede, ver se há uma versão nova do NULD (instala-se com START)"
 
 #: src/settings.c
+msgid "Skipped version"
+msgstr "Versão ignorada"
+
+#: src/settings.c
+msgid "a version not to be told about (set by \"Don't remind me of this version\"); empty = tell about every one"
+msgstr "uma versão da qual não avisar (definida por \"Não avisar desta versão\"); vazio = avisar de todas"
+
+#: src/settings.c
 msgid "RetroAchievements: si = ask the home xeRAbora client whether the game has achievements (with the\nnetwork cable in), no = no achievements at all"
 msgstr "RetroAchievements: si = perguntar ao cliente xeRAbora da casa se o jogo tem conquistas (com o cabo\nde rede conectado), no = sem conquistas"
 
@@ -771,6 +967,14 @@ msgid "Cross"
 msgstr "X"
 
 #: src/wizard.c
+msgid "where NULD lives (launcher.elf, nuld/). Choose another medium and press X: NULD, its settings,\ncovers, Neutrino, APPS and the games' saves (VMC/) are copied there and checked, BOOT/NULD.CNF on the\nmemory card points to it and NULD starts again from there. Nothing is deleted. POPS (PS1 games) stays\non the USB: POPStarter only reads it there"
+msgstr "onde o NULD fica (launcher.elf, nuld/). Escolha outra mídia e aperte X: o NULD, suas configurações,\ncapas, Neutrino, APPS e os saves dos jogos (VMC/) são copiados para lá e conferidos, o BOOT/NULD.CNF do\nmemory card passa a apontar para lá e o NULD reinicia de lá. Nada é apagado. O POPS (jogos de PS1)\nfica na USB: o POPStarter só o lê lá"
+
+#: src/wizard.c
+msgid "NULD now runs from here and its old copy is still there. Keep it, or choose Delete and press X\ntwice: launcher.elf, nuld/, neutrino/, covers/ and APPS/ go; VMC/ stays (the saves of the games there)"
+msgstr "O NULD agora roda daqui e a cópia antiga continua lá. Mantenha-a, ou escolha Apagar e aperte X\nduas vezes: saem launcher.elf, nuld/, neutrino/, covers/ e APPS/; VMC/ fica (os saves dos jogos de lá)"
+
+#: src/wizard.c
 msgid "saved"
 msgstr "salvo"
 
@@ -815,6 +1019,22 @@ msgid "Update NULD to %s"
 msgstr "Atualizar NULD para %s"
 
 #: src/wizard.c
+msgid "%s - X: copy NULD there"
+msgstr "%s - X: copiar o NULD para lá"
+
+#: src/wizard.c
+msgid "X again: delete"
+msgstr "X de novo: apagar"
+
+#: src/wizard.c
+msgid "Delete"
+msgstr "Apagar"
+
+#: src/wizard.c
+msgid "Keep"
+msgstr "Manter"
+
+#: src/wizard.c
 msgid "Settings from your phone or PC"
 msgstr "Ajustes pelo celular ou PC"
 
@@ -847,8 +1067,28 @@ msgid "X: close"
 msgstr "X: fechar"
 
 #: src/wizard.c
+msgid "Checking %s..."
+msgstr "Verificando %s..."
+
+#: src/wizard.c
+msgid "Copying"
+msgstr "Copiando"
+
+#: src/wizard.c
+msgid "Deleting"
+msgstr "Apagando"
+
+#: src/wizard.c
+msgid "Old copy on %s"
+msgstr "Cópia antiga em %s"
+
+#: src/wizard.c
 msgid "Boot stub on"
 msgstr "Inicializador em"
+
+#: src/wizard.c
+msgid "NULD on"
+msgstr "NULD em"
 
 #: src/wizard.c
 msgid "Version"

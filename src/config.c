@@ -87,6 +87,30 @@ const char *const gc_name_l[5] = {N_("Fast reads (0)"), N_("Synchronous reads (2
                                   N_("Emulate DVD-DL (5)"), N_("Fix buffer overrun (7)")};
 static const char *mc_key[MC_N] = {NULL, "juego", "compartida", "fisica"};
 const char *const mc_labels[MC_N] = {N_("Default"), N_("Per-game virtual"), N_("Shared virtual"), N_("Physical (slot 1)")};
+const char *const compat_labels[4] = {N_("Off"), N_("Type 1"), N_("Type 2"), N_("Type 3")};
+const char compat_na[] = N_("Only with 480p/1080i");
+// What each row does, in the player's terms. Sources: Neutrino's README, ee_core/src/gsm_api.c (field flipping:
+// 1 = FIELD flips at each VSYNC with a forced ACK, as GSM/OPL; 2 = flips on the VSYNC edge; 3 = the GS's own
+// FIELD), cdvdman_emu (FAST_READ: no drive timing; SYNC_READ: sceCdRead waits; DVD_DL: dual-layer info),
+// ee_core main.c (UNHOOK: no GSM, so no 480p/1080i nor menu), config/compat.toml (MODE7 = patch_membo.irx, and
+// the games each mode is listed for there: Neutrino already applies those by itself).
+const char *const opt_help[OPT_ROWS] = {
+	N_("Favourites carry the FAV tag and show in the list's FAV filter."),
+	N_("Default: the one in NULD setup. Native: the game's own mode, as on a CRT. 480p and 1080i: forced, sharper on a "
+	   "modern TV. Black screen or a broken picture? Try another."),
+	N_("Only with 480p or 1080i. If the picture shakes, flickers or shows only half the lines, try Type 1 (the one "
+	   "OPL uses), then 2 and 3."),
+	N_("Per-game virtual: a card file of its own, made on first play. Shared virtual: one card file for all games. "
+	   "Physical: the card in slot 1."),
+	N_("Reads without the real drive's timing. Some games only run well this way from USB (Ratatouille, Spyro); "
+	   "others break. Leave it off unless the game needs it."),
+	N_("Each disc read finishes before the game goes on. Try it if the game freezes while loading."),
+	N_("Takes Neutrino's hooks out while the game runs, for games that freeze with them (the Jak games). It also "
+	   "turns off 480p/1080i and the in-game menu."),
+	N_("Tells the game its disc is dual-layer. Only for the few games that need it (Rock Band 2)."),
+	N_("Adds a safety margin to each IOP memory block, for games that write past their buffers and crash or freeze "
+	   "(Treasure Planet)."),
+};
 
 static int vid_index(const char *s)
 {
@@ -119,6 +143,7 @@ const char *game_key(int i) { return *cv[i].serial ? cv[i].serial : cv[i].title;
 int game_fav(int i) { return cv[i].kind != K_DISC && !strcasecmp(ini_get(&games, game_key(i), "favorito", ""), "si"); }
 int opt_rows(int i) { return cv[i].kind == K_PS2 ? OPT_ROWS : 1; }
 int game_compat(int i) { return atoi(ini_get(&games, cv[i].serial, "compat", "0")) & 3; }
+int compat_applies(int i) { return game_video(i) > 1; }
 int game_gc(int i, int k) { return strchr(ini_get(&games, cv[i].serial, "gc", ""), gc_modes[k]) != NULL; }
 
 void opt_change(int i, int row, int dir)
@@ -131,6 +156,7 @@ void opt_change(int i, int row, int dir)
 		if (src[(int)cv[i].src].type != SRC_HDL) ini_set(&games, s, "mc", mc_key[(game_mcv(i) + dir + MC_N) % MC_N]);
 	}
 	else if (row == OPT_COMPAT) {
+		if (!compat_applies(i)) return; // kept for when the video is 480p / 1080i again
 		int c = (game_compat(i) + dir + 4) % 4;
 		snprintf(v, sizeof(v), "%d", c);
 		ini_set(&games, s, "compat", c ? v : NULL);
@@ -186,7 +212,6 @@ void opt_value(int i, int row, char *out, int n)
 		else if (m) snprintf(out, n, "%s", mc_label(m));
 		else snprintf(out, n, _("Default (%s)"), mc_label(game_mc(i)));
 	} else if (row == OPT_COMPAT) {
-		if (game_compat(i)) snprintf(out, n, "%d", game_compat(i));
-		else snprintf(out, n, "%s", _("No"));
+		snprintf(out, n, "%s", compat_applies(i) ? _(compat_labels[game_compat(i)]) : _(compat_na));
 	} else snprintf(out, n, "%s", game_gc(i, row - OPT_GC) ? _("Yes") : _("No"));
 }
