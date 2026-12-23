@@ -32,7 +32,7 @@ The toolchain is ps2dev v2.0 with the wolfSSL and libjpeg ports, on Linux or WSL
 ./build.sh            # launcher.elf (objects in build/)
 ./build.sh test       # host self-tests + every UI text translated in po/*.po
 ./build.sh nuld_hash  # the game server's helper
-tools/build_neutrino.sh
+tools/build_neutrino.sh   # in ps2max's container: command at the top of the script
 ```
 
 CI (`.github/workflows/build.yml`) runs `make test` and `make` on every PR. A `v*` tag runs `release.yml`, which

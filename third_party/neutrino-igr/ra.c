@@ -14,10 +14,8 @@
 #include "eecore_config.h"
 #include "ee_asm.h"
 #include "igr.h"
+#include "sys.h"
 #include "ra_snap.h"
-
-extern int isceSifSetDma(SifDmaTransfer_t *dmat, int count); // libkernel, interrupt-safe; not in sifdma.h
-extern int isceSifDmaStat(int trid);
 
 #define RA_START_DELAY 600 // frames before the first read: the game loads its own ELF first (xeRAbora RA_START_DELAY)
 #define RA_RAM_LOW  0x00080000
@@ -45,7 +43,7 @@ int RA_OnVblank(void) // interrupt context: no waiting
     }
     // the last copy still runs, or the game's own SIF1 chain does (scene loads): skip, never wait. Joining the
     // game's chain from this handler froze Tekken 5 at scene loads (2026-11-07)
-    if ((dma_id != 0 && isceSifDmaStat(dma_id) >= 0) || (*(volatile u32 *)0x1000C400 & 0x100)) { // D6_CHCR.STR (SIF1; 0x1000C000 is SIF0, always running)
+    if ((dma_id != 0 && iSifDmaStat(dma_id) >= 0) || (*(volatile u32 *)0x1000C400 & 0x100)) { // D6_CHCR.STR (SIF1; 0x1000C000 is SIF0, always running)
         skip++;
         return 0;
     }
@@ -82,7 +80,7 @@ int RA_OnVblank(void) // interrupt context: no waiting
     s->seq_end = seq;
     *(volatile u32 *)UNCACHED_SEG(buf + RA_SNAP_TRAILER_OFF(bytes)) = seq; // last word to land: the tear check
     SifDmaTransfer_t t = {buf, (void *)iop, RA_SNAP_DMA_SIZE(bytes), 0};
-    if ((dma_id = isceSifSetDma(&t, 1)) == 0)
+    if ((dma_id = iSifSetDma(&t, 1)) == 0)
         fail++;
     return 0;
 }

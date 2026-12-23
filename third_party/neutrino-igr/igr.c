@@ -28,6 +28,7 @@
 #include "cheat_api.h"
 #include "gsm_api.h"
 #include "igr.h"
+#include "sys.h"
 #include "padpatterns.h"
 
 void DisableGSM(void); // gsm_api.c
@@ -187,11 +188,6 @@ static void game_resume(void) // the IGR thread, in reverse order
     for (i = 1; i < 256; i++)
         if (paused_threads[i / 32] & (1 << (i % 32)))
             ResumeThread(i);
-}
-
-static void iResetEE(u32 init_bitfield) // ResetEE from an interrupt handler: syscall -1 (OPL asm.S)
-{
-    __asm__ __volatile__("move $a0, %0\n li $v1, -1\n syscall\n nop\n" ::"r"(init_bitfield) : "$a0", "$v1", "memory");
 }
 
 // Called from the interrupt handler, so it needs neither the SIF nor the IGR thread. S-command 0x0F with no

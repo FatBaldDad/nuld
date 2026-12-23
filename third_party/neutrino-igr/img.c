@@ -6,7 +6,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "zso.h"
-_off64_t lseek64(int __filedes, _off64_t __offset, int __whence);
+long long lseek64(int fd, long long offset, int whence);
 
 static zso z;
 static int zfd = -1; // the ZSO img_open found; any other fd is a plain file

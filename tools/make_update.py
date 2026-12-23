@@ -15,11 +15,8 @@ import hashlib, os, re, shutil, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = [  # asset, path on the USB, built file
     ("launcher.elf", "launcher.elf", "launcher.elf"),
-    ("neutrino.elf", "neutrino/neutrino.elf", "dist/neutrino/neutrino.elf"),
-    ("ee_core.elf", "neutrino/modules/ee_core.elf", "dist/neutrino/modules/ee_core.elf"),
-    ("raagent.irx", "neutrino/modules/raagent.irx", "dist/neutrino/modules/raagent.irx"),
-    ("udpfs_fhi.irx", "neutrino/modules/udpfs_fhi.irx", "dist/neutrino/modules/udpfs_fhi.irx"),  # reconnects
-    ("cdvdman_emu.irx", "neutrino/modules/cdvdman_emu.irx", "dist/neutrino/modules/cdvdman_emu.irx"),  # ZSO
+    # not neutrino/: v1.9.0-beta5 needs its whole folder (new modules, changed configs), more than UPD_MAXF files. On
+    # top of an older folder its files alone start no game, so a console keeps its Neutrino until the zip is copied
 ]
 KEY_HOST, KEY = "nuld", "~/.orbit/update-key.pem"
 NOTE_MAX, NOTES = 127, 4  # update.h: note[...][128], UPD_NOTES

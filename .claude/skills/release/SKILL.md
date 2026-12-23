@@ -32,11 +32,10 @@ A published release reaches every console through the self-update. Publishing is
    3. signs `update.txt` with the `NULD_UPDATE_KEY` secret;
    4. creates a **draft** release with the notes, the zip and the update files.
 6. Check the draft:
-   - the assets are the zip, `update.txt`, `update.sig`, `launcher.elf`, `neutrino.elf`, `ee_core.elf`,
-     `raagent.irx` and `udpfs_fhi.irx`;
+   - the assets are the zip, `update.txt`, `update.sig` and `launcher.elf`;
    - the sizes and hashes in `update.txt` match the assets;
    - the notes render correctly.
 7. Hand over to the user to publish. Never publish it yourself (`gh release edit --draft=false`).
 
 Building by hand instead of in CI:
-`tools/make_release.py vX.Y.Z <official Neutrino dev dir> <udpfs_server.py>`. It signs on the game server over ssh.
+`tools/make_release.py vX.Y.Z <official Neutrino release dir> <udpfs_server.py>`. It signs on the game server over ssh.

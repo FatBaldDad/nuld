@@ -19,7 +19,7 @@ On Linux: `./build.sh`, `./build.sh test`.
 | `make` | `launcher.elf` (repo root, stripped) | objects and generated C in `build/`; builds `boot.elf` and `boot/loader/loader.elf` on the way |
 | `make test` | `<module> selftest ok` per module | host `cc` with libssl, libjpeg and libpng; no ps2sdk needed |
 | `make nuld_hash` | static helper for the game server | |
-| `tools/build_neutrino.sh` | `dist/neutrino/` | clones rickgaiser/neutrino at the pinned base and applies `third_party/neutrino-igr` |
+| `tools/build_neutrino.sh` | `dist/neutrino/` | clones ps2max32/neutrino at the pinned base and applies `third_party/neutrino-igr`; runs in ps2max's container (command at the top of the script) |
 | `make THEME=n` | that theme, whatever config.ini says | for testing a theme in PCSX2 |
 | `make BENCH=1` | Torres timing per part | |
 | `make clean` | | |

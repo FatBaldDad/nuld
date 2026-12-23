@@ -1,4 +1,4 @@
-"""Apply the ORBIT IGR integration edits to a Neutrino v1.8.0 checkout (cwd = neutrino root)."""
+"""Apply the ORBIT IGR integration edits to a Neutrino v1.9.0-beta5 checkout (cwd = neutrino root)."""
 import re
 from pathlib import Path
 
@@ -28,8 +28,8 @@ edit("common/include/eecore_config.h",
      "#define EEC_RA_TITLES_MAGIC 0x4C544152 // \"RATL\": the tail's last word, after its count")
 
 # 2. ee_core: build igr.c; hook libpad when the game asks for an IOP reset and right after its ELF is loaded
-edit("ee/ee_core/Makefile", "CHEATCORE_EE_OBJS = cheat_engine.o cheat_api.o",
-     "CHEATCORE_EE_OBJS = cheat_engine.o cheat_api.o igr.o menu.o ra.o resetspu_irx.o # ORBIT In Game Reset, achievements")
+edit("ee/ee_core/Makefile", "cheat_engine.o cheat_api.o\n", "cheat_engine.o cheat_api.o \\\n       igr.o menu.o ra.o sys.o resetspu_irx.o\n")
+edit("ee/ee_core/Makefile", "iopheap.o sbv.o\n", "iopheap.o sbv.o iopreset.o\n")
 edit("ee/ee_core/src/iopmgr.c", '#include "eecore_config.h"\n', '#include "eecore_config.h"\n#include "igr.h"\n')
 edit("ee/ee_core/src/iopmgr.c",
      "    struct _iop_reset_pkt *reset_pkt = (struct _iop_reset_pkt *)sdd->src;\n\n    New_Reset_Iop2(",
@@ -102,6 +102,8 @@ edit("ee/loader/src/main.c",
 #    DISPFB2 0x90); the extra registers pass through. Without -gsm, GSM runs capture-only when the menu is on: no
 #    SetGsCrt hook, every value written as is
 G = "ee/ee_core/src/gsm_api.c"
+edit("ee/mini/include/gs_privileged.h", "#define GS_REG_DISPLAY1 ",
+     "#define GS_REG_DISPFB1  ((vu64 *)0x12000070)\n#define GS_REG_DISPFB2  ((vu64 *)0x12000090)\n#define GS_REG_DISPLAY1 ")
 edit(G, "    u64 last_display1;\n    u64 last_display2;\n};",
      "    u64 last_display1;\n    u64 last_display2;\n"
      "    u64 last_dispfb1; // ORBIT: the shown frame, for the in-game menu\n"
@@ -290,70 +292,6 @@ edit(L, "    // Add simple checksum over the module data\n",
      "    sys.eecore.IgrLang = igr_lang; // ORBIT phase 18 (the menu's save buffer stays in ee_core: #12)\n\n"
      "    // Add simple checksum over the module data\n")
 
-# 6. udpfs: a lost link is found again. udprdma gives up after 4 x 500 ms without an ACK and stays disconnected for
-#    good, so every later read of the game fails (SMG port: "slice: bad blob" at the next scene, 2026-11-09). Now a
-#    read (and a write) first rediscovers the server, sequence numbers from 0 (udpfs_server.py resets on seq 0 and
-#    keeps its handles), and a failed block read is asked again over the new link.
-U = "iop/udpfs/src/"
-edit(U + "udprdma.c",
-     "int udprdma_is_connected(udprdma_socket_t *socket)\n",
-     "/* NULD: back to a new socket's state (as udprdma_create), for a discovery after a lost link */\n"
-     "void udprdma_reset(udprdma_socket_t *socket)\n"
-     "{\n"
-     "    if (socket == NULL) return;\n"
-     "    socket->state = STATE_DISCONNECTED;\n"
-     "    socket->tx_seq_nr = 0;\n"
-     "    socket->tx_seq_nr_acked = 0;\n"
-     "    socket->rx_seq_nr_expected = 0;\n"
-     "    socket->rx_window_count = 0;\n"
-     "    socket->rx_nack_sent = 0;\n"
-     "    socket->rx_buffer = NULL;\n"
-     "    socket->rx_hdr_buffer = NULL;\n"
-     "}\n\n"
-     "int udprdma_is_connected(udprdma_socket_t *socket)\n")
-edit(U + "udprdma.h",
-     "int udprdma_is_connected(udprdma_socket_t *socket);\n",
-     "int udprdma_is_connected(udprdma_socket_t *socket);\n\n"
-     "/* NULD: back to a new socket's state, for a discovery after a lost link */\n"
-     "void udprdma_reset(udprdma_socket_t *socket);\n")
-edit(U + "udpfs_core.c",
-     "/*\n * Core UDPFS initialization (socket + discovery)\n */\n",
-     "/*\n * NULD: the server found again after a lost link (as at init), for up to a minute\n */\n"
-     "static int _reconnect(void)\n"
-     "{\n"
-     "    int i;\n\n"
-     "    if (g_socket == NULL)\n"
-     "        return -1;\n"
-     "    for (i = 0; i < 30; i++) {\n"
-     "        udprdma_reset(g_socket);\n"
-     "        if (udprdma_discover(g_socket, 2000) == UDPRDMA_OK) {\n"
-     "            M_PRINTF(\"UDPFS: reconnected\\n\");\n"
-     "            return 0;\n"
-     "        }\n"
-     "    }\n"
-     "    M_PRINTF(\"UDPFS: server lost\\n\");\n"
-     "    return -1;\n"
-     "}\n\n"
-     "/*\n * Core UDPFS initialization (socket + discovery)\n */\n")
-edit(U + "udpfs_core.c",
-     "    if (!udprdma_is_connected(g_socket))\n        return -EIO;\n\n    if (handle < 0)\n        return -EBADF;\n\n"
-     "    while (sectors_left > 0) {\n",
-     "    if (!udprdma_is_connected(g_socket) && _reconnect() != 0) // NULD\n        return -EIO;\n\n"
-     "    if (handle < 0)\n        return -EBADF;\n\n"
-     "    while (sectors_left > 0) {\n")
-edit(U + "udpfs_core.c",
-     "        ret = _recv_with_result(g_socket, &req, sizeof(req), buffer, chunk * sector_size, 30000);\n",
-     "        ret = _recv_with_result(g_socket, &req, sizeof(req), buffer, chunk * sector_size, 30000);\n"
-     "        for (int tries = 0; ret < 0 && tries < 3 && _reconnect() == 0; tries++) // NULD: over the new link\n"
-     "            ret = _recv_with_result(g_socket, &req, sizeof(req), buffer, chunk * sector_size, 30000);\n")
-edit(U + "udpfs_core.c",
-     "    if (!udprdma_is_connected(g_socket))\n        return -EIO;\n\n    if (handle < 0)\n        return -EBADF;\n\n"
-     "    /* Build BWRITE_REQ */\n",
-     "    if (!udprdma_is_connected(g_socket) && _reconnect() != 0) // NULD\n        return -EIO;\n\n"
-     "    if (handle < 0)\n        return -EBADF;\n\n"
-     "    /* Build BWRITE_REQ */\n")
-# (fhi_read / fhi_write: no early return when disconnected, the core reconnects)
-edit(U + "udpfs_fhi.c", "    if (!udpfs_core_is_connected())\n        return 0;\n\n", "", count=2)
 # 7. ZSO (LZ4-compressed ISO, OPL / maxcso format) from any FHI device: USB, MX4SIO, HDD exFAT, MMCE, udpfs. zso.c
 #    is NULD's src/zso.c (build_neutrino.sh copies it). The loader reads the image's PVD, layer size and SYSTEM.CNF
 #    through img.c; cdvdman_emu finds the ZSO header on its first read of file 0 (the game) and decompresses every
@@ -362,8 +300,8 @@ L = "ee/loader/src/"
 edit("ee/loader/Makefile", "tomlc17.o iso_cnf.o\n", "tomlc17.o iso_cnf.o img.o zso.o # NULD: ZSO\n")
 IMG = ("int img_open(int fd); // NULD: ZSO (img.c)\n"
        "int64_t img_seek(int fd, int64_t off, int whence);\nint img_read(int fd, void *buf, int n);\n")
-edit(L + "main.c", "_off64_t lseek64 (int __filedes, _off64_t __offset, int __whence); // should be defined in unistd.h ???\n",
-     "_off64_t lseek64 (int __filedes, _off64_t __offset, int __whence); // should be defined in unistd.h ???\n" + IMG)
+LSEEK64 = "long long lseek64(int fd, long long offset, int whence);\n"
+edit(L + "main.c", LSEEK64, LSEEK64 + IMG)
 edit(L + "main.c", "    *out_iso_size = lseek64(fd, 0, SEEK_END);\n",
      "    if (img_open(fd))\n        printf(\"- ZSO\\n\");\n    *out_iso_size = img_seek(fd, 0, SEEK_END);\n")
 edit(L + "main.c", "    lseek64(fd, 16 * 2048, SEEK_SET);\n    if (read(fd, buffer, sizeof(buffer)) != sizeof(buffer)) {",
@@ -372,18 +310,20 @@ edit(L + "main.c", "    lseek64(fd, 16 * 2048 + 80, SEEK_SET);\n    if (read(fd,
      "    img_seek(fd, 16 * 2048 + 80, SEEK_SET);\n    if (img_read(fd, &layer0_lba_size, sizeof(layer0_lba_size))")
 edit(L + "main.c", "    lseek64(fd, (uint64_t)layer0_lba_size * 2048, SEEK_SET);\n    if (read(fd, buffer, sizeof(buffer)) == sizeof(buffer)) {",
      "    img_seek(fd, (uint64_t)layer0_lba_size * 2048, SEEK_SET);\n    if (img_read(fd, buffer, sizeof(buffer)) == sizeof(buffer)) {")
-edit(L + "iso_cnf.c", "_off64_t lseek64(int __filedes, _off64_t __offset, int __whence);\n",
-     "_off64_t lseek64(int __filedes, _off64_t __offset, int __whence);\n" + IMG)
-edit(L + "iso_cnf.c", "lseek64(fd, ", "img_seek(fd, ", count=3)
-edit(L + "iso_cnf.c", "read(fd, ", "img_read(fd, ", count=3)
+edit(L + "iso_cnf.c", LSEEK64, LSEEK64 + IMG)
+edit(L + "iso_cnf.c", "lseek64(fd, ", "img_seek(fd, ", count=5)
+# (every read of the image; read_file's stays, it reads rom0)
+for buf, count in ("system_cnf_data", 1), ("iso_buf", 2), ("buf, SECTOR_SIZE", 1), ("ext_buf", 1):
+    edit(L + "iso_cnf.c", "read(fd, " + buf, "img_read(fd, " + buf, count)
 edit(L + "iso_cnf.c", "        return fd;\n    }\n", "        return fd;\n    }\n    img_open(fd);\n")
+edit(L + "iso_cnf.c", "        return 0;\n    if (read_sector(fd, TOC_LBA", "        return 0;\n    img_open(fd);\n    if (read_sector(fd, TOC_LBA")
 C = "iop/cdvdman_emu/"
-edit(C + "Makefile", "device-fhi.o imports.o", "device-fhi.o zso.o imports.o")
+edit(C + "Makefile", "device-fhi.o\n", "device-fhi.o zso.o\n")
 edit(C + "src/device-fhi.c", '#include "ioplib.h"\n', '#include "ioplib.h"\n#include "zso.h"\n')
 edit(C + "src/device-fhi.c", "static uint32_t iso_lsn = 0;\n",
      "static uint32_t iso_lsn = 0;\n\n"
      "// NULD: the game as a ZSO (zso.h). Only cdvdman_read_thread reads (cdvdman_read.c, bounce path included)\n"
-     "static zso z;\nstatic int is_zso;\n\n"
+     "static zso z; // z.nblk is 0 for a plain ISO\n\n"
      "static int fhi_raw(void *f, uint64_t off, void *buf, unsigned n)\n{\n"
      "    (void)f;\n    return fp_fhi_read(FHI_FID_CDVD, buf, off / 512, n / 512) == (int)(n / 512);\n}\n")
 # ZSO or not is decided from a header actually read: udpfs / MMCE report a size before their link answers, and a
@@ -394,11 +334,11 @@ edit(C + "src/device-fhi.c", "    iso_lsn = (iso_size + 3) / 4;\n",
      "    for (int i = 0; i < 50 && fp_fhi_read(FHI_FID_CDVD, z.in, 0, 1) != 1; i++) // NULD: up to 5 s\n"
      "        DelayThread(100 * 1000);\n"
      "    if (zso_open(&z, fhi_raw, NULL)) {\n"
-     "        is_zso = 1;\n        lsn = z.nblk;\n"
+     "        lsn = z.nblk;\n"
      "        M_DEBUG(\"ZSO: %u blocks, index shift %d\\n\", (unsigned int)z.nblk, z.shift);\n    }\n"
      "    iso_lsn = lsn;\n")
 edit(C + "src/device-fhi.c", "    if (fp_fhi_read(fid, buffer, lsn * 4, sectors * 4) != (sectors * 4)) {",
-     "    if (is_zso && fid == FHI_FID_CDVD) // NULD\n"
+     "    if (z.nblk && fid == FHI_FID_CDVD) // NULD\n"
      "        return zso_read(&z, lsn, buffer, sectors * 2048) ? SCECdErNO : SCECdErREAD;\n\n"
      "    if (fp_fhi_read(fid, buffer, lsn * 4, sectors * 4) != (sectors * 4)) {")
 print("patched")

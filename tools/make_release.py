@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build the release zip: dist/NULD-<version>.zip (run after build.sh, tools/build_neutrino.sh and
-build.sh nuld_hash). Usage: python tools/make_release.py v1.0 <neutrino dev release dir> <udpfs_server.py>
+build.sh nuld_hash). Usage: python tools/make_release.py v1.0 <neutrino release dir> <udpfs_server.py>
 
 Layout, to be copied to the root of the USB drive (server/ goes to the game server instead):
-  launcher.elf  neutrino/ (official dev release + NULD's neutrino.elf, ee_core.elf, raagent.irx, cdvdman_emu.irx)  DVD/  CD/
+  launcher.elf  neutrino/ (official release + NULD's neutrino.elf, ee_core.elf, raagent.irx, cdvdman_emu.irx)  DVD/  CD/
   server/ (nuld_catalog.py, nuld_hash, udpfs_server.py, systemd units)  tools/covers.py  QUICKSTART.txt  LICENSE
 """
 import hashlib, os, sys, zipfile
@@ -106,7 +106,7 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(info, s.replace("\n", "\r\n") if arc.endswith(".txt") else s, zipfile.ZIP_DEFLATED)
 
     add(os.path.join(ROOT, "launcher.elf"), "launcher.elf")
-    overlay = {"neutrino.elf", "modules/ee_core.elf", "modules/udpfs_fhi.irx", "modules/cdvdman_emu.irx"}  # NULD's fork over the official release
+    overlay = {"neutrino.elf", "modules/ee_core.elf", "modules/cdvdman_emu.irx"}  # NULD's fork over the official release
     for dirpath, _, files in os.walk(ndev):
         for f in files:
             rel = os.path.relpath(os.path.join(dirpath, f), ndev).replace("\\", "/")

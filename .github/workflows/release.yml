@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 env:
-  NEUTRINO_DEV: neutrino_v1.8.0-61-g7be8de2.7z # the official dev build the fork is based on (tools/build_neutrino.sh)
+  NEUTRINO: v1.9.0-beta5 # the official release the fork is based on (tools/build_neutrino.sh)
 jobs:
   ps2:
     runs-on: ubuntu-latest
@@ -18,16 +18,24 @@ jobs:
       - run: apk add --no-cache make bash git python3
       - uses: actions/checkout@v7
       - run: make
-      - run: bash tools/build_neutrino.sh
       - uses: actions/upload-artifact@v7
         with:
           name: ps2
-          path: |
-            launcher.elf
-            dist/neutrino/
+          path: launcher.elf
+
+  neutrino:
+    runs-on: ubuntu-latest
+    container: ghcr.io/ps2max32/ps2max:llvm-c8583461439e # LLVM_REF in that release's ps2max.deps
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/build_neutrino.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: neutrino
+          path: dist/neutrino/
 
   package:
-    needs: ps2
+    needs: [ps2, neutrino]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -38,12 +46,16 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ps2
+      - uses: actions/download-artifact@v8
+        with:
+          name: neutrino
+          path: dist/neutrino
       - run: sudo apt-get update && sudo apt-get install -y libssl-dev p7zip-full
       - run: make nuld_hash
-      - name: Official Neutrino dev build
+      - name: Official Neutrino release
         run: |
-          gh release download latest -R rickgaiser/neutrino -p "$NEUTRINO_DEV" -D "$RUNNER_TEMP"
-          7z x -o"$RUNNER_TEMP/neutrino" "$RUNNER_TEMP/$NEUTRINO_DEV"
+          gh release download "$NEUTRINO" -R ps2max32/neutrino -p "neutrino_$NEUTRINO.7z" -D "$RUNNER_TEMP"
+          7z x -o"$RUNNER_TEMP/neutrino" "$RUNNER_TEMP/neutrino_$NEUTRINO.7z"
       - name: Package
         env:
           NULD_UPDATE_KEY: ${{ startsWith(github.ref, 'refs/tags/') && secrets.NULD_UPDATE_KEY || '' }}
