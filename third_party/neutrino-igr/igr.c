@@ -417,6 +417,18 @@ static void swallow(int base, int a) // what the old IOP still sends goes into m
         hold(0);
     STAGE(base + 0x6000), at = a + 3;
 }
+static void unhook(void)
+{
+    static int done;
+    if (done)
+        return;
+    Remove_Kernel_Hooks(); // our SifSetDma hook must not catch this reset
+    done = 1, at = 26;
+    DisableGSM(); // also its capture-only mode, armed for the menu
+    at = 27;
+    if (eec.CheatList != NULL)
+        DisableCheats();
+}
 static void leave(int sent) // sent: the command has gone out before the watchdog came
 {
     u32 w[22], t0, t1, boot, c5, q5, a5, c6, q6, a6, n5, n6, left, again;
@@ -537,6 +549,7 @@ __attribute__((used)) void wd_back(void) // where the watchdog goes on, on the t
         for (;;)
             show(w, 23);
     cure = 6, tries++;
+    unhook();
     leave(!SifGetReg(SIF_SYSREG_SUBADDR)); // 0: the command is out
 }
 
@@ -577,12 +590,7 @@ static void IGR_Thread(void *arg)
     else
         SifInitRpc(0);
     STAGE(COLOR_MAGENTA), at = 25;
-    Remove_Kernel_Hooks(); // our SifSetDma hook must not catch this reset
-    at = 26;
-    DisableGSM(); // also its capture-only mode, armed for the menu
-    at = 27;
-    if (eec.CheatList != NULL)
-        DisableCheats();
+    unhook();
     leave(0);
 }
 
