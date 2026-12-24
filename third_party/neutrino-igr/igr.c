@@ -390,13 +390,13 @@ static void wd_fake(void)
 // Ways: 0 first cure; 1 the same, but wait until the link is quiet before the reset. Never a transfer of this channel in
 // normal mode: on the real console the first one stops the main processor for good (3 of 3)
 static int cure, tries, wd_ok, at; // at: how far the reset got
-static int quiet(int *moves) // until nothing has moved for 10 ms, half a second at most. In 2 ms
+static int quiet(int *moves) // until nothing has arrived for 50 ms, 1 s at most. In 4 ms
 {
-    u32 t0 = cycles(), t = t0, a = 0, b;
-    for (*moves = 0; cycles() - t < 10 * 294912 && cycles() - t0 < 500 * 294912;)
-        if ((b = *R_D5_MADR ^ *R_D5_QWC << 8 ^ *R_D6_MADR << 1 ^ *R_D6_QWC << 9) != a)
-            a = b, t = cycles(), ++*moves;
-    return cap((cycles() - t0) / (2 * 294912), 254);
+    u32 t0 = cycles(), t = t0, was = 0, now;
+    for (*moves = 0; cycles() - t < 50 * 294912 && cycles() - t0 < 1000 * 294912;)
+        if ((now = *R_D5_MADR + *R_D5_QWC) != was)
+            was = now, t = cycles(), ++*moves;
+    return cap((cycles() - t0) / (4 * 294912), 254);
 }
 static void unhook(void)
 {
