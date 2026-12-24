@@ -286,6 +286,7 @@ extern u8 pktbuf[128]; // sifrpc.c
 int igr_measure, igr_failed;
 u32 igr_count[2]; // packets of the old IOP after the reset command, and its reads of EE memory among them
 static u32 igr_since;
+static vu32 igr_test[2] = {0x5ab07a6f, 0}; // the second word is set in the file: call the watchdog on green (emulator)
 
 static u32 cycles(void)
 {
@@ -322,22 +323,192 @@ static void show(u32 *w, int n) // black, then 12 colours a word, each another o
     colour(0, 700);
 }
 static u32 cap(u32 v, u32 max) { return v > max ? max : v; }
-static u32 take_rest(void) // what is left in the link's buffer, into memory nobody uses any more
+
+// The watchdog: the overflow of the cycle counter is a level 2 exception, which a kernel that has stopped does not hold
+// back. It saves what it finds, stops the link's DMA and goes on in wd_back, as the thread. wd[20]: the thread's status,
+// wd[21]: 1 for the self test, which only comes back
+u32 wd[24] __attribute__((aligned(64)));
+void wd_entry(void);
+__asm__("    .section .text.wd_entry,\"ax\",@progbits\n    .globl wd_entry\n    .p2align 4\n"
+        "    .set push\n    .set noreorder\n    .set noat\n"
+        "wd_entry:\n"
+        "    lui   $26, %hi(wd)\n    lui   $27, 0x8000\n    or    $26, $26, $27\n    addiu $26, $26, %lo(wd)\n"
+        "    .word 0x4080c800\n    sync.p\n    .word 0x4080c801\n    sync.p\n" // mtps $0, mtpc $0, 0: the counter stops
+        "    lw    $27, 84($26)\n    beqz  $27, 1f\n    nop\n"
+        "    sw    $0, 84($26)\n    eret\n    nop\n"
+        "1:  sw    $31, 0($26)\n    sw    $29, 4($26)\n    sw    $2, 8($26)\n    sw    $4, 12($26)\n"
+        "    mfc0  $2, $30\n    sw    $2, 16($26)\n" // ErrorEPC
+        "    mfc0  $2, $14\n    sw    $2, 20($26)\n" // EPC
+        "    mfc0  $2, $13\n    sw    $2, 24($26)\n" // Cause
+        "    mfc0  $2, $12\n    sw    $2, 28($26)\n" // Status
+        "    mfc0  $2, $8\n    sw    $2, 32($26)\n"  // BadVAddr
+        "    mfc0  $2, $23\n    sw    $2, 36($26)\n" // BadPAddr
+        "    lui   $27, 0xb000\n    ori   $27, $27, 0xc000\n" // the link's DMA
+        "    lw    $2, 0($27)\n    sw    $2, 40($26)\n    lw    $2, 16($27)\n    sw    $2, 44($26)\n    lw    $2, 32($27)\n    sw    $2, 48($26)\n"
+        "    lw    $2, 1024($27)\n    sw    $2, 52($26)\n    lw    $2, 1056($27)\n    sw    $2, 56($26)\n    sw    $0, 0($27)\n"
+        "    lui   $27, 0xb000\n    ori   $27, $27, 0xe010\n" // the DMAC's interrupts
+        "    lw    $2, 0($27)\n    sw    $2, 60($26)\n    andi  $2, $2, 0xffff\n    sw    $2, 0($27)\n"
+        "    lui   $27, 0xb000\n    ori   $27, $27, 0xf000\n" // the other ones
+        "    lw    $2, 16($27)\n    sw    $2, 68($26)\n    lw    $2, 0($27)\n    sw    $2, 64($26)\n    sw    $2, 0($27)\n    sync.l\n"
+        "    lui   $2, %hi(wd_back)\n    addiu $2, $2, %lo(wd_back)\n    mtc0  $2, $30\n"
+        "    lw    $2, 80($26)\n    ori   $2, $2, 4\n    mtc0  $2, $12\n    sync.p\n"
+        "    lui   $29, 0x0009\n    ori   $29, $29, 0x4ff0\n    eret\n    nop\n"
+        "    .set pop\n    .text\n");
+static void wd_count(u32 ms) // the exception comes in ms, at most 7000; 0: never
 {
-    u32 t = cycles(), n;
-    *R_D5_MADR = 0x01100000, *R_D5_QWC = 64, *R_D5_CHCR = 0x100;
-    while (cycles() - t < 300 * 295)
+    asm volatile(".word 0x4080c800\n\tsync.p"); // mtps $0
+    if (ms)
+        asm volatile("move $2, %0\n\t.word 0x4082c801\n\tsync.p\n\tlui $2, 0x8000\n\tori $2, $2, 0x003e\n\t.word 0x4082c800\n\tsync.p" // mtpc, mtps
+                     :: "r"(0x80000000u - ms * 294912) : "$2");
+}
+static int wd_install(void) // and its self test
+{
+    u32 t;
+    asm volatile("mfc0 %0, $12" : "=r"(t));
+    wd[20] = t, wd[21] = 1;
+    DI();
+    ee_kmode_enter();
+    ((vu32 *)0x80000080)[0] = 0x08000000 | ((u32)wd_entry & 0x0fffffff) >> 2;
+    ((vu32 *)0x80000080)[1] = 0;
+    ee_kmode_exit();
+    EI();
+    FlushCache(0);
+    FlushCache(2);
+    wd_count(10);
+    for (t = cycles(); *(vu32 *)&wd[21] && cycles() - t < 40 * 294912;)
         ;
-    n = 64 - *R_D5_QWC;
-    SifStopDma();
-    *R_D_STAT = 1 << DMAC_SIF0;
-    return n;
+    wd_count(0);
+    t = !*(vu32 *)&wd[21];
+    wd[21] = 0;
+    return t;
+}
+static void wd_fake(void)
+{
+    asm volatile("la $2, 1f\n\tmtc0 $2, $30\n\tmfc0 $2, $12\n\tori $2, $2, 4\n\tmtc0 $2, $12\n\tsync.p\n\tlui $3, 0x8000\n\tori $3, $3, 0x80\n\tjr $3\n\tnop\n1:" ::: "$2", "$3");
+}
+
+static int cure, tries, wd_ok, at; // at: how far the reset got
+static void leave(void)
+{
+    u32 w[20], t0, t1, boot, c5, q5, a5, c6, q6, a6, n5, n6, left, again;
+    int step, i;
+    igr_measure = 1;
+retry:
+    igr_failed = igr_count[0] = igr_count[1] = 0, again = 0, left = 255, step = 1, at = 0;
+    if (wd_ok)
+        wd_count(6500);
+    if (cure)
+        DisableDmac(DMAC_SIF0); // no answers to the old IOP any more
+    if (cure == 2) { // what it still sends goes into memory nobody uses any more, as it comes
+        SifStopDma();
+        *R_D5_MADR = 0x01000000, *R_D5_QWC = 0xffff, *R_D5_CHCR = 0x100;
+    }
+    t0 = igr_since = cycles(), at = 1;
+    while (!reset_iop() && !igr_late())
+        ;
+    STAGE(COLOR_GREEN), at = 2;
+    InitTLB(); // some games change the memory map (OPL: GT4, GTA)
+    STAGE(0x20ff20), at = 3;
+    if (igr_test[1])
+        igr_test[1] = 0, wd_fake();
+
+    while (!SifIopSync()) {
+        if (cure == 1 && !(*R_D5_CHCR & 0x100))
+            SifSetDChain(), again++; // but take what it still sends
+        if (cycles() - t0 > 4u * 294912000)
+            break;
+    }
+    STAGE(0x40ff40), at = 4;
+    boot = cycles() - t0;
+    n5 = igr_count[0], n6 = igr_count[1]; // what follows is the new IOP's
+    c5 = *R_D5_CHCR, q5 = *R_D5_QWC, a5 = *R_D5_MADR, c6 = *R_D6_CHCR, q6 = *R_D6_QWC, a6 = *R_D6_MADR;
+    SifStopDma(); // now: a packet the old IOP did not finish must not swallow the new one's
+    at = 5;
+    if (cure == 1) { // and what is left in the link's buffer
+        *R_D5_MADR = 0x01100000, *R_D5_QWC = 64, *R_D5_CHCR = 0x100;
+        for (t1 = cycles(); cycles() - t1 < 300 * 295;)
+            ;
+        left = 64 - *R_D5_QWC;
+        SifStopDma();
+    } else if (cure == 2)
+        left = cap(0xffff - q5, 254);
+    if (cure)
+        *R_D_STAT = 1 << DMAC_SIF0;
+    STAGE(COLOR_YELLOW), at = 6;
+    if (wd_ok)
+        wd_count(6500);
+    t1 = igr_since = cycles();
+    igr_failed = !SifIopSync();
+    // Finish the SIF handshake with the new IOP (EELOAD cannot use it otherwise), and stop the game's SPU2 DMA (the
+    // looping sound): left running, it hangs the BIOS's CLEARSPU when OSDSYS starts. Both as OPL
+    if (!igr_failed)
+        step = 2, SifInitRpc(0);
+    t1 = cycles() - t1, at = 7;
+    if (!igr_failed)
+        step = 3, igr_since = cycles(), SifInitIopHeap();
+    at = 8;
+    if (!igr_failed)
+        step = 4, igr_since = cycles(), SifLoadFileInit();
+    at = 9;
+    if (!igr_failed)
+        step = 5, igr_since = cycles(), sbv_patch_enable_lmb();
+    at = 10;
+    if (!igr_failed)
+        step = 6, igr_since = cycles(), SifExecModuleBuffer(resetspu_irx, size_resetspu_irx, 0, NULL, NULL);
+    at = 11;
+    if (!igr_failed)
+        step = 0;
+    wd_count(0);
+    w[0] = 0xd0000000 | cure << 26 | tries << 24 | wd_ok << 23 | step << 20 | left << 12 | cap(cure ? again : n5, 63) << 6 | cap(n6, 63);
+    w[1] = (c5 >> 8 & 1) << 31 | cap(q5, 0x7fff) << 16 | (c6 >> 8 & 1) << 15 | cap(q6, 0x7fff);
+    w[2] = cap(boot / 2949, 65535) << 16 | cap(t1 / 2949, 65535); // in 10 us
+    w[3] = a5, w[4] = a6, i = 5;
+    if (step) {
+        for (; i < 11; i++)
+            w[i] = ((vu32 *)UNCACHED_SEG(pktbuf))[i - 5];
+        w[i++] = *R_D5_CHCR, w[i++] = *R_D5_QWC << 16 | *R_D6_QWC, w[i++] = *R_D5_MADR, w[i++] = *R_D6_CHCR, w[i++] = SifGetReg(SIF_REG_SMFLAG);
+    }
+    do
+        show(w, i);
+    while (step && (tries == 3 || !SifGetReg(SIF_SYSREG_SUBADDR))); // for good
+    if (step) {
+        SifStopDma();
+        cure = 2, tries++;
+        goto retry;
+    }
+    igr_measure = 0;
+    services_exit();
+    // Leave as any program does: LoadExecPS2 drops the game's threads and handlers, and the BIOS's EELOAD loads the
+    // exit ELF (rom0:OSDSYS: a reboot, FMCB then autoboots ORBIT). OSDSYS hangs when started by a bare ExecPS2
+    kernel_unpatch();
+    FlushCache(0);
+    FlushCache(2); // the kernel code just changed
+    STAGE(COLOR_WHITE);
+    LoadExecPS2(eec.IgrExitPath, 0, NULL);
+    STAGE(COLOR_RED);
+    Exit(0);
+}
+__attribute__((used)) void wd_back(void) // where the watchdog goes on, on the thread's stack
+{
+    u32 w[24], *k = (u32 *)0x80078000; // where the kernel leaves the registers of an exception it stops at
+    int i;
+    w[0] = 0xd0700000 | cure << 26 | tries << 24 | wd_ok << 23 | at << 12;
+    for (i = 0; i < 18; i++)
+        w[i + 1] = wd[i];
+    ee_kmode_enter();
+    w[19] = k[560 / 4], w[20] = k[556 / 4], w[21] = k[496 / 4], w[22] = k[304 / 4];
+    ee_kmode_exit();
+    show(w, 23);
+    show(w, 23);
+    if (tries == 3)
+        for (;;)
+            show(w, 23);
+    cure = 2, tries++;
+    leave();
 }
 
 static void IGR_Thread(void *arg)
 {
-    u32 w[20], t0, t1, boot, c5, q5, a5, c6, q6, a6, n5, n6, left, again;
-    int cure = cycles() >> 12 & 1, tries = 0, step, i;
     (void)arg;
     for (;;) { // woken by the interrupt handler: the menu (game paused), or the reboot combo
         SleepThread();
@@ -369,80 +540,9 @@ static void IGR_Thread(void *arg)
 
     if (eec.CheatList != NULL)
         DisableCheats();
-    igr_measure = 1;
-retry:
-    igr_failed = igr_count[0] = igr_count[1] = 0, again = 0, left = 255, step = 1;
-    if (cure)
-        DisableDmac(DMAC_SIF0); // no answers to the old IOP any more
-    t0 = igr_since = cycles();
-    while (!reset_iop() && !igr_late())
-        ;
-    STAGE(COLOR_GREEN);
-    InitTLB(); // some games change the memory map (OPL: GT4, GTA)
-
-    u32 perf; // stop the performance counters some games start (GT4): their overflow raises an exception
-    __asm__ __volatile__("mfc0 %0, $25" : "=r"(perf));
-    if (perf & 0x80000000)
-        __asm__ __volatile__("mfc0 $3, $25\n lui $2, 0x8000\n or $3, $3, $2\n xor $3, $3, $2\n mtc0 $3, $25\n sync.p" ::: "$2", "$3");
-
-    while (!SifIopSync()) {
-        if (cure && !(*R_D5_CHCR & 0x100))
-            SifSetDChain(), again++; // but take what it still sends
-        if (cycles() - t0 > 4u * 294912000)
-            break;
-    }
-    boot = cycles() - t0;
-    n5 = igr_count[0], n6 = igr_count[1]; // what follows is the new IOP's
-    c5 = *R_D5_CHCR, q5 = *R_D5_QWC, a5 = *R_D5_MADR, c6 = *R_D6_CHCR, q6 = *R_D6_QWC, a6 = *R_D6_MADR;
-    SifStopDma(); // now: a packet the old IOP did not finish must not swallow the new one's
-    if (cure)
-        left = take_rest();
-    STAGE(COLOR_YELLOW);
-    t1 = igr_since = cycles();
-    igr_failed = !SifIopSync();
-    // Finish the SIF handshake with the new IOP (EELOAD cannot use it otherwise), and stop the game's SPU2 DMA (the
-    // looping sound): left running, it hangs the BIOS's CLEARSPU when OSDSYS starts. Both as OPL
-    if (!igr_failed)
-        step = 2, SifInitRpc(0);
-    t1 = cycles() - t1;
-    if (!igr_failed)
-        step = 3, igr_since = cycles(), SifInitIopHeap();
-    if (!igr_failed)
-        step = 4, igr_since = cycles(), SifLoadFileInit();
-    if (!igr_failed)
-        step = 5, igr_since = cycles(), sbv_patch_enable_lmb();
-    if (!igr_failed)
-        step = 6, igr_since = cycles(), SifExecModuleBuffer(resetspu_irx, size_resetspu_irx, 0, NULL, NULL);
-    if (!igr_failed)
-        step = 0;
-    w[0] = 0xd0000000 | cure << 27 | tries << 24 | step << 20 | left << 12 | cap(cure ? again : n5, 63) << 6 | cap(n6, 63);
-    w[1] = (c5 >> 8 & 1) << 31 | cap(q5, 0x7fff) << 16 | (c6 >> 8 & 1) << 15 | cap(q6, 0x7fff);
-    w[2] = cap(boot / 2949, 65535) << 16 | cap(t1 / 2949, 65535); // in 10 us
-    w[3] = a5, w[4] = a6, i = 5;
-    if (step) {
-        for (; i < 11; i++)
-            w[i] = ((vu32 *)UNCACHED_SEG(pktbuf))[i - 5];
-        w[i++] = *R_D5_CHCR, w[i++] = *R_D5_QWC << 16 | *R_D6_QWC, w[i++] = *R_D5_MADR, w[i++] = *R_D6_CHCR, w[i++] = SifGetReg(SIF_REG_SMFLAG);
-    }
-    do
-        show(w, i);
-    while (step && (tries == 3 || !SifGetReg(SIF_SYSREG_SUBADDR))); // for good
-    if (step) {
-        SifStopDma();
-        cure = 1, tries++;
-        goto retry;
-    }
-    igr_measure = 0;
-    services_exit();
-    // Leave as any program does: LoadExecPS2 drops the game's threads and handlers, and the BIOS's EELOAD loads the
-    // exit ELF (rom0:OSDSYS: a reboot, FMCB then autoboots ORBIT). OSDSYS hangs when started by a bare ExecPS2
-    kernel_unpatch();
-    FlushCache(0);
-    FlushCache(2); // the kernel code just changed
-    STAGE(COLOR_WHITE);
-    LoadExecPS2(eec.IgrExitPath, 0, NULL);
-    STAGE(COLOR_RED);
-    Exit(0);
+    cure = (cycles() >> 12) % 3;
+    wd_ok = wd_install(); // also stops the counters some games start (GT4)
+    leave();
 }
 
 static int IGR_Intc_Handler(int cause)
