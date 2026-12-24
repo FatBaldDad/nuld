@@ -3,6 +3,7 @@ name: Release
 # step stays manual. On a PR that touches the release path, the same packaging runs unsigned, as a check.
 on:
   push:
+    branches: ['ci-**']
     tags: ['v*']
   pull_request:
     paths: [.github/workflows/release.yml, tools/**, third_party/**]
