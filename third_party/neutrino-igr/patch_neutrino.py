@@ -376,6 +376,10 @@ edit(S, "static inline int SetupNetDev(void)\n{\n", """static void d_restart(str
     WaitSema(tx_sema);
     for (i = 0; i < 10; i++)
         keep[i] = SMAP_EMAC3_GET32(regs[i]);
+    SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, 0);
+    for (i = 0; i < 20 && ~SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE0) & (SMAP_E3_RXMAC_IDLE | SMAP_E3_TXMAC_IDLE); i++)
+        DelayThread(1000);
+    printf("smap: both off after %d ms, %08x\\n", i, SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE0));
     SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_SOFT_RESET);
     for (i = 0; i < 10 && SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE0) & SMAP_E3_SOFT_RESET; i++)
         DelayThread(1000);
@@ -400,77 +404,113 @@ edit(S, "static inline int SetupNetDev(void)\n{\n", """static void d_restart(str
     dev9IntrEnable(DEV9_SMAP_INTR_MASK2);
 }
 
-static volatile unsigned int d_break[2] = {0x5ab07a6e, 0}; // the second word is set in the file: 1-3 = make it deaf after 12 s
+static volatile unsigned int d_break[2] = {0x5ab07a6e, 0}; // the second word is set in the file: a way to try while all is well
+static u32 d_found[9];
+
+static void d_report(struct SmapDriverData *D)
+{
+    static const u8 regs[10] = {0, 1, 4, 5, 6, 16, 20, 21, 22, 25};
+    u32 all = ~0, any = 0, v;
+    u16 p[10];
+    int i;
+    USE_SPD_REGS;
+    USE_SMAP_REGS;
+    USE_SMAP_EMAC3_REGS;
+    USE_SMAP_RX_BD;
+
+    for (i = 0; i < 200; i++) {
+        v = SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE0);
+        all &= v;
+        any |= v;
+        DelayThread(100);
+    }
+    for (i = 0; i < 10; i++)
+        p[i] = _smap_read_phy(D->emac3_regbase, regs[i]);
+    printf("smap: emac %08x %08x %08x %08x %08x\\n", all, any, SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE1), SMAP_EMAC3_GET32(SMAP_R_EMAC3_RxMODE), SMAP_EMAC3_GET32(SMAP_R_EMAC3_INTR_STAT));
+    printf("smap: octets out %u in %u, fifo in %02x %d %04x out %02x %d %04x, int %04x %04x\\n", SMAP_EMAC3_GET32(SMAP_R_EMAC3_TX_OCTETS), SMAP_EMAC3_GET32(SMAP_R_EMAC3_RX_OCTETS),
+           SMAP_REG8(SMAP_R_RXFIFO_CTRL), SMAP_REG8(SMAP_R_RXFIFO_FRAME_CNT), SMAP_REG16(SMAP_R_RXFIFO_RD_PTR),
+           SMAP_REG8(SMAP_R_TXFIFO_CTRL), SMAP_REG8(SMAP_R_TXFIFO_FRAME_CNT), SMAP_REG16(SMAP_R_TXFIFO_WR_PTR), SPD_REG16(SPD_R_INTR_STAT), SPD_REG16(SPD_R_INTR_MASK));
+    printf("smap: phy %04x %04x an %04x %04x %04x sts %04x fc %04x re %04x pcs %04x ctl %04x\\n", p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]);
+    printf("smap: found %08x %08x %08x %u %08x %08x %08x %08x, resets %03x\\n", d_found[0], d_found[1], d_found[2], d_found[3], d_found[4], d_found[5], d_found[6], d_found[7], d_found[8]);
+    printf("smap: frames %u taken %u ints %u phy %u link %d bd %d %04x\\n", d_frames, d_taken, d_ints, d_phy, D->LinkStatus, D->RxBDIndex, rx_bd[D->RxBDIndex % SMAP_BD_MAX_ENTRY].ctrl_stat);
+}
+
+static void d_relink(struct SmapDriverData *D) // the PHY off: the driver's own link check starts it again
+{
+    int i;
+
+    _smap_write_phy(D->emac3_regbase, SMAP_DsPHYTER_BMCR, SMAP_PHY_BMCR_PWDN);
+    for (i = 0; i < 30 && D->LinkStatus; i++)
+        DelayThread(100000);
+    for (i = 0; i < 100 && !D->LinkStatus; i++)
+        DelayThread(100000);
+    DelayThread(700000); // it still reads some registers
+}
+
+static void d_try(struct SmapDriverData *D, int way)
+{
+    u32 v;
+    int i;
+    USE_SMAP_EMAC3_REGS;
+
+    switch (way) {
+        case 1:
+            SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_TXMAC_ENABLE);
+            for (i = 0; i < 100 && !(SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE0) & SMAP_E3_RXMAC_IDLE); i++)
+                DelayThread(1000);
+            printf("smap: receiver off after %d ms, %08x\\n", i, SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE0));
+            SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_TXMAC_ENABLE | SMAP_E3_RXMAC_ENABLE);
+            break;
+        case 2:
+            d_restart(D);
+            break;
+        case 3:
+            v = SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE1) & ~(SMAP_E3_FLOWCTRL_ENABLE | SMAP_E3_ALLOW_PF);
+            SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE1, v);
+            break;
+        case 4:
+            d_relink(D);
+            d_restart(D);
+            break;
+        case 5: // without pause frames
+        case 6: // 10 Mbit
+            SmapConfiguration = way == 5 ? 0x1E0 : 0x060;
+            d_relink(D);
+            SmapConfiguration = 0x5E0;
+            d_restart(D);
+    }
+}
 
 static void d_thread(void *arg)
 {
     struct SmapDriverData *D = &SmapDriverData;
     unsigned int taken = 0, asked = 0;
-    int step = 0, full, secs = 0;
-    iop_thread_info_t t;
-    iop_event_info_t e;
-    USE_SPD_REGS;
-    USE_SMAP_REGS;
-    USE_SMAP_EMAC3_REGS;
-    USE_SMAP_RX_BD;
+    int step = 0, secs = 0, told = 0;
 
     while (1) {
         DelayThread(4000000);
         secs += 4;
         if (d_break[1] && secs >= 12 && D->SmapIsInitialized) {
             printf("smap: TEST way %u\\n", d_break[1]);
-            if (d_break[1] == 1)
-                D->RxBDIndex--;
-            else if (d_break[1] == 2)
-                dev9IntrDisable(DEV9_SMAP_ALL_INTR_MASK);
-            else if (d_break[1] == 3) {
-                SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_TXMAC_ENABLE); // two statements
-            } else if (d_break[1] == 4)
-                d_restart(D);
-            else
-                InitPHY(D);
+            d_try(D, d_break[1]);
+            d_report(D);
             d_break[1] = 0;
         }
         if (d_taken != taken || d_asked - asked < 2) {
-            if (step && d_taken != taken) {
-                printf("smap: HEARS AGAIN after step %d, taken %u\\n", step, d_taken);
+            if (d_taken != taken && (step || (!told && secs >= 8))) {
+                printf("smap: %s %d, taken %u\\n", step ? "HEARS AGAIN after step" : "WELL, start took", step ? step : secs, d_taken);
+                d_report(D);
                 step = 0;
+                told = 1;
             }
             taken = d_taken;
             asked = d_asked;
             continue;
         }
-        for (full = 0; full < SMAP_BD_MAX_ENTRY; full++) // the first full one
-            if (!(rx_bd[full].ctrl_stat & SMAP_BD_RX_EMPTY) && rx_bd[(full + SMAP_BD_MAX_ENTRY - 1) % SMAP_BD_MAX_ENTRY].ctrl_stat & SMAP_BD_RX_EMPTY)
-                break;
-        printf("smap: DEAF at %d s, step %d, asked %u\\n", secs, step + 1, d_asked);
-        printf("smap: bd %d cnt %d stat %04x full %d init %d\\n", D->RxBDIndex, SMAP_REG8(SMAP_R_RXFIFO_FRAME_CNT), rx_bd[D->RxBDIndex % SMAP_BD_MAX_ENTRY].ctrl_stat, full, D->SmapIsInitialized);
-        printf("smap: int %04x mask %04x fifo %02x rd %04x\\n", SPD_REG16(SPD_R_INTR_STAT), SPD_REG16(SPD_R_INTR_MASK), SMAP_REG8(SMAP_R_RXFIFO_CTRL), SMAP_REG16(SMAP_R_RXFIFO_RD_PTR));
-        printf("smap: emac %08x %08x %08x %08x\\n", SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE0), SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE1), SMAP_EMAC3_GET32(SMAP_R_EMAC3_RxMODE), SMAP_EMAC3_GET32(SMAP_R_EMAC3_INTR_STAT));
-        printf("smap: rx %04x %d %04x, %04x %d %04x\\n", rx_bd[0].ctrl_stat, rx_bd[0].length, rx_bd[0].pointer, rx_bd[1].ctrl_stat, rx_bd[1].length, rx_bd[1].pointer);
-        printf("smap: frames %u taken %u ints %u phy %u link %d\\n", d_frames, d_taken, d_ints, d_phy, D->LinkStatus);
-        ReferThreadStatus(D->IntrHandlerThreadID, &t);
-        ReferEventFlagStatus(D->Dev9IntrEventFlag, &e);
-        printf("smap: thread %x wait %x events %x\\n", t.status, t.waitType, e.currBits);
-        switch (++step) {
-            case 1:
-                SetEventFlag(D->Dev9IntrEventFlag, SMAP_EVENT_INTR);
-                break;
-            case 2:
-                HandleRxIntr(D);
-                break;
-            case 3:
-                if (SMAP_REG8(SMAP_R_RXFIFO_FRAME_CNT) && full < SMAP_BD_MAX_ENTRY)
-                    D->RxBDIndex = full;
-                HandleRxIntr(D);
-                break;
-            case 4:
-                d_restart(D);
-                break;
-            default:
-                InitPHY(D);
-                step = 5;
-        }
+        step = step % 6 + 1;
+        printf("smap: DEAF at %d s, asked %u, now step %d\\n", secs, d_asked, step);
+        d_report(D);
+        d_try(D, step);
         taken = d_taken;
         asked = d_asked;
     }
@@ -479,6 +519,19 @@ static void d_thread(void *arg)
 static inline int SetupNetDev(void)
 {
 """)
+edit(S, "    /* Reset FIFOs. */\n", """    d_found[0] = SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE0);
+    d_found[1] = SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE1);
+    d_found[2] = SMAP_EMAC3_GET32(SMAP_R_EMAC3_INTR_STAT);
+    d_found[3] = SMAP_EMAC3_GET32(SMAP_R_EMAC3_RX_OCTETS);
+    d_found[4] = SPD_REG16(SPD_R_INTR_STAT) << 16 | SMAP_REG8(SMAP_R_RXFIFO_FRAME_CNT) << 8 | SMAP_REG8(SMAP_R_TXFIFO_FRAME_CNT);
+    d_found[5] = rx_bd[0].ctrl_stat << 16 | rx_bd[1].ctrl_stat;
+    d_found[6] = SMAP_REG8(SMAP_R_BD_MODE) << 16 | _smap_read_phy(emac3_regbase, SMAP_DsPHYTER_BMCR);
+    d_found[7] = _smap_read_phy(emac3_regbase, SMAP_DsPHYTER_BMSR) << 16 | _smap_read_phy(emac3_regbase, SMAP_DsPHYTER_PHYSTS);
+    /* Reset FIFOs. */
+""")
+edit(S, "            return -2;\n        DelayThread(1000);\n    }\n", "            return -2;\n        DelayThread(1000);\n    }\n    d_found[8] = (9 - i) << 8;\n")
+edit(S, "            return -3;\n        DelayThread(1000);\n    }\n", "            return -3;\n        DelayThread(1000);\n    }\n    d_found[8] |= (9 - i) << 4;\n")
+edit(S, "            return -4;\n        DelayThread(1000);\n    }\n", "            return -4;\n        DelayThread(1000);\n    }\n    d_found[8] |= 9 - i;\n")
 edit(S, "    SetEventFlag(SmapDriverData.Dev9IntrEventFlag, SMAP_EVENT_START);\n", """    SetEventFlag(SmapDriverData.Dev9IntrEventFlag, SMAP_EVENT_START);
 
     ThreadData.thread = (void *)&d_thread;
