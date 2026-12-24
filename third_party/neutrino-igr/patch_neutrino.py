@@ -422,8 +422,12 @@ static void d_thread(void *arg)
                 D->RxBDIndex--;
             else if (d_break[1] == 2)
                 dev9IntrDisable(DEV9_SMAP_ALL_INTR_MASK);
-            else
+            else if (d_break[1] == 3)
                 SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_TXMAC_ENABLE);
+            else if (d_break[1] == 4)
+                d_restart(D);
+            else
+                InitPHY(D);
             d_break[1] = 0;
         }
         if (d_taken != taken || d_asked - asked < 2) {
