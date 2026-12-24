@@ -387,18 +387,26 @@ static void wd_fake(void)
     asm volatile("la $2, 1f\n\tmtc0 $2, $30\n\tmfc0 $2, $12\n\tori $2, $2, 4\n\tmtc0 $2, $12\n\tsync.p\n\tlui $3, 0x8000\n\tori $3, $3, 0x80\n\tjr $3\n\tnop\n1:" ::: "$2", "$3");
 }
 
-// Ways: 0 first cure; 1 the same, but wait until the reads of the game have ended. Never a transfer of this channel in
-// normal mode: on the real console the first one stops the main processor for good (3 of 3)
+// Ways: 0 first cure; 1 the same, but wait until the reads of the game have ended; 2 first cure, with 4 MB on their way
+// from the IOP, so that its restart cuts a transfer; 3 as 2, and the link's flags are cleared as the kernel does when it
+// starts the link. Never a transfer of this channel in normal mode: on the real console the first one stops the main
+// processor for good (3 of 3)
 static int cure, tries, wd_ok, at; // at: how far the reset got
-static int quiet(int *blocks) // until no file data has arrived for 50 ms, 2 s at most: more than a command packet has. In 8 ms
+static u32 small, big; // the largest transfers seen while waiting, in qwords: below a sector, and from there
+static int quiet(int *blocks) // until no block of a sector or more has arrived for 50 ms, 2 s at most. In 8 ms
 {
     u32 t0 = cycles(), t = t0, was = 0, now;
-    for (*blocks = 0; cycles() - t < 50 * 294912 && cycles() - t0 < 2000 * 294912u; was = now)
-        if ((now = *R_D5_QWC) > 8) {
+    for (*blocks = 0; cycles() - t < 50 * 294912 && cycles() - t0 < 2000 * 294912u; was = now) {
+        now = *R_D5_QWC;
+        if (now >= 128)
             t = cycles();
-            if (now > was)
-                ++*blocks;
-        }
+        if (now <= was)
+            continue;
+        if (now < 128)
+            small = now > small ? now : small;
+        else
+            ++*blocks, big = now > big ? now : big;
+    }
     return cap((cycles() - t0) / (8 * 294912), 254);
 }
 static void unhook(void)
@@ -415,15 +423,20 @@ static void unhook(void)
 }
 static void leave(int sent) // sent: the command has gone out before the watchdog came
 {
-    u32 w[34], t0, t1, boot, c5, q5, a5, c6, q6, a6, n5, n6, left;
+    static SifRpcReceiveData_t rd[4];
+    u32 w[36], t0, t1, boot, c5, q5, a5, c6, q6, n5, n6, left, last, was, now, flags;
     int step, i, again;
     igr_measure = 1;
 retry:
-    igr_failed = igr_count[0] = igr_count[1] = 0, again = 0, left = 255, step = 1, at = 34;
+    igr_failed = 0, again = 0, left = 255, step = 1, at = 34, small = big = 0;
     if (wd_ok)
         wd_count(6500);
     if (cure == 1)
         left = quiet(&again);
+    if (cure > 1)
+        for (i = 0; i < 4; i++)
+            SifRpcGetOtherData(&rd[i], (void *)0, (void *)0x01000000, 0xffff0, SIF_RPC_M_NOWAIT);
+    igr_count[0] = igr_count[1] = 0, flags = (*(vu32 *)0x1000f260 & 0xff) << 24;
     t0 = igr_since = cycles(), at = 1;
     if (sent)
         _iop_reboot_count++, sent = 0; // SifInitRpc starts anew
@@ -436,15 +449,17 @@ retry:
     if ((u8)igr_test[1] == 1)
         igr_test[1] = 0, wd_fake();
 
-    while (!SifIopSync()) {
-        if (cycles() - t0 > 4u * 294912000)
-            break;
-    }
+    for (last = t0, was = 0; !SifIopSync() && cycles() - t0 < 4u * 294912000; was = now)
+        if ((now = *R_D5_MADR + *R_D5_QWC) != was)
+            last = cycles();
     STAGE(0x40ff40), at = 4;
     boot = cycles() - t0;
     n5 = igr_count[0], n6 = igr_count[1]; // what follows is the new IOP's
-    c5 = *R_D5_CHCR, q5 = *R_D5_QWC, a5 = *R_D5_MADR, c6 = *R_D6_CHCR, q6 = *R_D6_QWC, a6 = *R_D6_MADR;
+    c5 = *R_D5_CHCR, q5 = *R_D5_QWC, a5 = *R_D5_MADR, c6 = *R_D6_CHCR, q6 = *R_D6_QWC;
+    flags |= (*(vu32 *)0x1000f260 & 0xff) << 16 | (*(vu32 *)0x1000f240 & 0xffff);
     SifStopDma(); // now: a packet the old IOP did not finish must not swallow the new one's
+    if (cure == 3 || tries & 1)
+        *(vu32 *)0x1000f260 = 0xff;
     at = 5;
     STAGE(COLOR_YELLOW), at = 6;
     if (wd_ok)
@@ -477,10 +492,10 @@ retry:
     w[0] = 0xd0000000 | (cure & 3) << 26 | tries << 24 | wd_ok << 23 | step << 20 | left << 12 | cap(n5, 63) << 6 | cap(n6, 63);
     w[1] = (c5 >> 8 & 1) << 31 | cap(q5, 0x7fff) << 16 | (c6 >> 8 & 1) << 15 | cap(q6, 0x7fff);
     w[2] = cap(boot / 2949, 65535) << 16 | cap(t1 / 2949, 65535); // in 10 us
-    w[3] = a5, w[4] = a6, w[5] = again, i = 6;
+    w[3] = a5, w[4] = cap((last - t0) / 2949, 65535), w[5] = again, w[6] = big << 16 | small, w[7] = flags, i = 8;
     if (step) {
-        for (; i < 12; i++)
-            w[i] = ((vu32 *)UNCACHED_SEG(pktbuf))[i - 6];
+        for (; i < 14; i++)
+            w[i] = ((vu32 *)UNCACHED_SEG(pktbuf))[i - 8];
         w[i++] = *R_D5_CHCR, w[i++] = *R_D5_QWC << 16 | *R_D6_QWC, w[i++] = *R_D5_MADR, w[i++] = *R_D6_CHCR, w[i++] = SifGetReg(SIF_REG_SMFLAG);
         w[i++] = *R_D_STAT, w[i++] = *(vu32 *)0x1000f240; // and the other side of the link: its two channels and what lies in its buffer
         DI();
