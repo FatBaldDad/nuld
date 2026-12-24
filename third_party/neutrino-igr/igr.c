@@ -388,8 +388,8 @@ static void wd_fake(void)
 }
 
 // Ways: 0 first cure; 1 the same, but wait until the reads of the game have ended; 2 first cure, with 4 MB on their way
-// from the IOP, so that its restart cuts a transfer, and the rest is sent after the restart; 3 only the rest, for a cut that
-// comes by itself. A cut transfer that nobody ends blocks the link in both directions for good (proven on the real console).
+// from the IOP, so that its restart cuts a transfer, and the rest is sent after the restart; 3 the same without the rest. A cut
+// transfer that nobody ends blocks the link in both directions for good (proven on the real console).
 // Never a transfer of this channel in normal mode: there the first one stops the main processor for good (3 of 3)
 #define R_I9_MADR ((vu32 *)0xbf801520) // the IOP's side of the link
 #define R_I9_BCR  ((vu32 *)0xbf801524)
@@ -478,7 +478,7 @@ retry:
     }
     if (cure == 1)
         left = quiet(&again);
-    if (cure == 2)
+    if (cure > 1)
         for (i = 0; i < 4; i++)
             SifRpcGetOtherData(&rd[i], (void *)0, (void *)0x01000000, 0xffff0, SIF_RPC_M_NOWAIT);
     igr_count[0] = igr_count[1] = 0, flags = (*(vu32 *)0x1000f260 & 0xff) << 24;
@@ -506,7 +506,7 @@ hello:
     flags |= (*(vu32 *)0x1000f260 & 0xff) << 16 | (*(vu32 *)0x1000f240 & 0xffff);
     rest = 0;
     if (cure > 1 && !soft)
-        rest = *R_D5_QWC, sent2 = finish();
+        rest = *R_D5_QWC, sent2 = cure == 2 ? finish() : 0;
     now = *R_D5_MADR;
     SifStopDma();
     at = 5;
