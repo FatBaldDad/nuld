@@ -387,35 +387,16 @@ static void wd_fake(void)
     asm volatile("la $2, 1f\n\tmtc0 $2, $30\n\tmfc0 $2, $12\n\tori $2, $2, 4\n\tmtc0 $2, $12\n\tsync.p\n\tlui $3, 0x8000\n\tori $3, $3, 0x80\n\tjr $3\n\tnop\n1:" ::: "$2", "$3");
 }
 
-// Ways: 0 first cure; 1 masked, armed again; 2 swallow after SifInitRpc; 3 the same at once and without SifInitRpc; 4 and 5 as
-// 2 and 3, with the DMAC held meanwhile; 6 masked at once, the channel left alone until the IOP is back
+// Ways: 0 first cure; 1 the same, but wait until the link is quiet before the reset. Never a transfer of this channel in
+// normal mode: on the real console the first one stops the main processor for good (3 of 3)
 static int cure, tries, wd_ok, at; // at: how far the reset got
-static u32 was[2]; // the channel as it was found
-static void hold(int on)
+static int quiet(int *moves) // until nothing has moved for 10 ms, half a second at most. In 2 ms
 {
-    static u32 en;
-    if (on) {
-        en = *R_D_ENABLER;
-        *R_D_ENABLEW = en | 0x10000;
-        (void)*R_D_CTRL;
-        (void)*R_D_STAT;
-    } else
-        *R_D_ENABLEW = en;
-    asm volatile("sync.l");
-}
-static void swallow(int base, int a) // what the old IOP still sends goes into memory nobody uses any more, as it comes
-{
-    at = a, DisableDmac(DMAC_SIF0);
-    STAGE(base + 0x2000), at = a + 1;
-    if (cure >= 4)
-        hold(1);
-    was[0] = *R_D5_CHCR << 16 | *R_D5_QWC, was[1] = *R_D5_MADR;
-    SifStopDma();
-    STAGE(base + 0x4000), at = a + 2;
-    *R_D5_MADR = 0x01000000, *R_D5_QWC = 0xffff, *R_D5_CHCR = 0x100;
-    if (cure >= 4)
-        hold(0);
-    STAGE(base + 0x6000), at = a + 3;
+    u32 t0 = cycles(), t = t0, a = 0, b;
+    for (*moves = 0; cycles() - t < 10 * 294912 && cycles() - t0 < 500 * 294912;)
+        if ((b = *R_D5_MADR ^ *R_D5_QWC << 8 ^ *R_D6_MADR << 1 ^ *R_D6_QWC << 9) != a)
+            a = b, t = cycles(), ++*moves;
+    return cap((cycles() - t0) / (2 * 294912), 254);
 }
 static void unhook(void)
 {
@@ -431,17 +412,15 @@ static void unhook(void)
 }
 static void leave(int sent) // sent: the command has gone out before the watchdog came
 {
-    u32 w[22], t0, t1, boot, c5, q5, a5, c6, q6, a6, n5, n6, left, again;
-    int step, i;
+    u32 w[34], t0, t1, boot, c5, q5, a5, c6, q6, a6, n5, n6, left;
+    int step, i, again;
     igr_measure = 1;
 retry:
     igr_failed = igr_count[0] = igr_count[1] = 0, again = 0, left = 255, step = 1, at = 34;
     if (wd_ok)
         wd_count(6500);
-    if (cure == 1 || cure == 6)
-        DisableDmac(DMAC_SIF0); // no answers to the old IOP any more
-    if (cure == 2 || cure == 4)
-        swallow(0xff00ff, 30);
+    if (cure == 1)
+        left = quiet(&again);
     t0 = igr_since = cycles(), at = 1;
     if (sent)
         _iop_reboot_count++, sent = 0; // SifInitRpc starts anew
@@ -455,8 +434,6 @@ retry:
         igr_test[1] = 0, wd_fake();
 
     while (!SifIopSync()) {
-        if (cure == 1 && !(*R_D5_CHCR & 0x100))
-            SifSetDChain(), again++; // but take what it still sends
         if (cycles() - t0 > 4u * 294912000)
             break;
     }
@@ -466,16 +443,6 @@ retry:
     c5 = *R_D5_CHCR, q5 = *R_D5_QWC, a5 = *R_D5_MADR, c6 = *R_D6_CHCR, q6 = *R_D6_QWC, a6 = *R_D6_MADR;
     SifStopDma(); // now: a packet the old IOP did not finish must not swallow the new one's
     at = 5;
-    if (cure == 1 || cure == 6) { // and what is left in the link's buffer
-        *R_D5_MADR = 0x01100000, *R_D5_QWC = 64, *R_D5_CHCR = 0x100;
-        for (t1 = cycles(); cycles() - t1 < 300 * 295;)
-            ;
-        left = 64 - *R_D5_QWC;
-        SifStopDma();
-    } else if (cure)
-        left = cap(0xffff - q5, 254);
-    if (cure)
-        *R_D_STAT = 1 << DMAC_SIF0;
     STAGE(COLOR_YELLOW), at = 6;
     if (wd_ok)
         wd_count(6500);
@@ -486,39 +453,51 @@ retry:
     if (!igr_failed)
         step = 2, SifInitRpc(0);
     t1 = cycles() - t1, at = 7;
+    STAGE(0x20ffff);
     if (!igr_failed)
         step = 3, igr_since = cycles(), SifInitIopHeap();
-    at = 8;
+    STAGE(0x40ffff), at = 8;
     if ((u8)igr_test[1] == 2)
         igr_test[1] = 0, wd_fake();
     if (!igr_failed)
         step = 4, igr_since = cycles(), SifLoadFileInit();
-    at = 9;
+    STAGE(0x60ffff), at = 9;
     if (!igr_failed)
         step = 5, igr_since = cycles(), sbv_patch_enable_lmb();
-    at = 10;
+    STAGE(0x80ffff), at = 10;
     if (!igr_failed)
         step = 6, igr_since = cycles(), SifExecModuleBuffer(resetspu_irx, size_resetspu_irx, 0, NULL, NULL);
-    at = 11;
+    STAGE(0xa0ffff), at = 11;
     if (!igr_failed)
         step = 0;
     wd_count(0);
-    w[0] = 0xd0000000 | (cure & 3) << 26 | tries << 24 | wd_ok << 23 | step << 20 | left << 12 | cap(cure ? again : n5, 63) << 6 | (cure >> 2) << 4 | cap(n6, 15);
+    w[0] = 0xd0000000 | (cure & 3) << 26 | tries << 24 | wd_ok << 23 | step << 20 | left << 12 | cap(n5, 63) << 6 | cap(n6, 63);
     w[1] = (c5 >> 8 & 1) << 31 | cap(q5, 0x7fff) << 16 | (c6 >> 8 & 1) << 15 | cap(q6, 0x7fff);
     w[2] = cap(boot / 2949, 65535) << 16 | cap(t1 / 2949, 65535); // in 10 us
-    w[3] = a5, w[4] = a6, w[5] = was[0], w[6] = was[1], i = 7;
+    w[3] = a5, w[4] = a6, w[5] = again, i = 6;
     if (step) {
-        for (; i < 13; i++)
-            w[i] = ((vu32 *)UNCACHED_SEG(pktbuf))[i - 7];
+        for (; i < 12; i++)
+            w[i] = ((vu32 *)UNCACHED_SEG(pktbuf))[i - 6];
         w[i++] = *R_D5_CHCR, w[i++] = *R_D5_QWC << 16 | *R_D6_QWC, w[i++] = *R_D5_MADR, w[i++] = *R_D6_CHCR, w[i++] = SifGetReg(SIF_REG_SMFLAG);
+        w[i++] = *R_D_STAT, w[i++] = *(vu32 *)0x1000f240; // and the other side of the link: its two channels and what lies in its buffer
+        DI();
+        ee_kmode_enter();
+        for (t0 = 0xbf801520; t0 < 0xbf80153c; t0 += t0 == 0xbf801528 ? 8 : 4)
+            w[i++] = *(vu32 *)t0;
+        t0 = 0xbc000000 + (*(vu32 *)0xb000f210 & 0x1ffff0);
+        for (t1 = 0; t1 < 16; t1 += 4)
+            w[i++] = *(vu32 *)(t0 + t1);
+        ee_kmode_exit();
+        EI();
     }
     do
         show(w, i);
     while (step && tries == 3); // for good
     if (step) {
         SifStopDma();
+        SifSetDChain();
         sent = !SifGetReg(SIF_SYSREG_SUBADDR); // the command is out, and the old IOP did not take it: let it go on
-        cure = sent ? 4 : 6, tries++;
+        cure = 1, tries++;
         goto retry;
     }
     igr_measure = 0;
@@ -537,7 +516,7 @@ __attribute__((used)) void wd_back(void) // where the watchdog goes on, on the t
 {
     u32 w[24], *k = (u32 *)0x80078000; // where the kernel leaves the registers of an exception it stops at
     int i;
-    w[0] = 0xd0700000 | (cure & 3) << 26 | tries << 24 | wd_ok << 23 | at << 12 | (cure >> 2) << 4;
+    w[0] = 0xd0700000 | (cure & 3) << 26 | tries << 24 | wd_ok << 23 | at << 12;
     for (i = 0; i < 18; i++)
         w[i + 1] = wd[i];
     ee_kmode_enter();
@@ -548,7 +527,9 @@ __attribute__((used)) void wd_back(void) // where the watchdog goes on, on the t
     if (tries == 3)
         for (;;)
             show(w, 23);
-    cure = 6, tries++;
+    cure = 1, tries++;
+    if (!(*R_D5_CHCR & 0x100))
+        SifSetDChain();
     unhook();
     leave(!SifGetReg(SIF_SYSREG_SUBADDR)); // 0: the command is out
 }
@@ -580,15 +561,10 @@ static void IGR_Thread(void *arg)
     }
     wd_count(wd_ok ? 2000 : 0); // also stops the counters some games start (GT4)
     STAGE(COLOR_BLUE), at = 20;
-    cure = igr_test[1] >> 8 ? (igr_test[1] >> 8) - 1 : (cycles() >> 12) % 7;
+    cure = igr_test[1] >> 8 ? (igr_test[1] >> 8) - 1 : (cycles() >> 12) & 1;
     if ((u8)igr_test[1] == 3)
         igr_test[1] = 0, wd_fake();
-    if (cure == 3 || cure == 5) // at once, and nothing more is said to the old IOP but the reset
-        swallow(0xff0000, 21);
-    else if (cure == 6)
-        DisableDmac(DMAC_SIF0);
-    else
-        SifInitRpc(0);
+    SifInitRpc(0);
     STAGE(COLOR_MAGENTA), at = 25;
     unhook();
     leave(0);
