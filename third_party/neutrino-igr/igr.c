@@ -388,9 +388,33 @@ static void wd_fake(void)
 }
 
 // Ways: 0 first cure; 1 the same, but wait until the reads of the game have ended; 2 first cure, with 4 MB on their way
-// from the IOP, so that its restart cuts a transfer; 3 as 2, and the link's flags are cleared as the kernel does when it
-// starts the link. Never a transfer of this channel in normal mode: on the real console the first one stops the main
-// processor for good (3 of 3)
+// from the IOP, so that its restart cuts a transfer, and the rest is sent after the restart; 3 only the rest, for a cut that
+// comes by itself. A cut transfer that nobody ends blocks the link in both directions for good (proven on the real console).
+// Never a transfer of this channel in normal mode: there the first one stops the main processor for good (3 of 3)
+#define R_I9_MADR ((vu32 *)0xbf801520) // the IOP's side of the link
+#define R_I9_BCR  ((vu32 *)0xbf801524)
+#define R_I9_CHCR ((vu32 *)0xbf801528)
+static u32 finish(void) // send the rest of a cut transfer, from anywhere. How many words that took
+{
+    u32 t = cycles(), sent = 0, n, u;
+    DI();
+    ee_kmode_enter();
+    while ((n = *R_D5_QWC) && cycles() - t < 500 * 294912) {
+        n = n > 16 ? (n - 16) * 4 : 1; // the last ones one by one: some may lie in the link's buffer already
+        *R_I9_CHCR = 0;
+        *R_I9_MADR = 0;
+        *R_I9_BCR = n > 1 ? n / 4 << 16 | 4 : 1 << 16 | 1;
+        *R_I9_CHCR = 0x01000201;
+        while (*R_I9_CHCR & 0x01000000 && cycles() - t < 500 * 294912)
+            ;
+        sent += n;
+        for (u = cycles(); cycles() - u < 3000;) // 10 us
+            ;
+    }
+    ee_kmode_exit();
+    EI();
+    return sent;
+}
 static int cure, tries, wd_ok, at; // at: how far the reset got
 static u32 small, big; // the largest transfers seen while waiting, in qwords: below a sector, and from there
 static int quiet(int *blocks) // until no block of a sector or more has arrived for 50 ms, 2 s at most. In 8 ms
@@ -424,16 +448,37 @@ static void unhook(void)
 static void leave(int sent) // sent: the command has gone out before the watchdog came
 {
     static SifRpcReceiveData_t rd[4];
-    u32 w[36], t0, t1, boot, c5, q5, a5, c6, q6, n5, n6, left, last, was, now, flags;
-    int step, i, again;
+    u32 w[36], t0, t1, boot, c5, q5, a5, c6, q6, n5, n6, left, last, was, now, flags, rest, sent2 = 0;
+    int step, i, again, soft = 0;
     igr_measure = 1;
 retry:
     igr_failed = 0, again = 0, left = 255, step = 1, at = 34, small = big = 0;
     if (wd_ok)
         wd_count(6500);
+    if (soft) { // the new IOP still waits for its first packet: the same on another way
+        t0 = cycles(), last = t0, n5 = n6 = flags = 0;
+        SifStopDma();
+        if (tries == 1) {
+            *(vu32 *)0x1000f240 = 0;
+            colour(5, 1);
+            *(vu32 *)0x1000f240 = 0x100;
+        } else if (tries == 2)
+            *(vu32 *)0x1000f260 = 0xff, *(vu32 *)0x1000f240 = 0x100;
+        else {
+            DI();
+            ee_kmode_enter();
+            *(vu32 *)0xbd000040 = 0x20;
+            ee_kmode_exit();
+            EI();
+        }
+        _iop_reboot_count++;
+        SifSetReg(SIF_SYSREG_RPCINIT, 0);
+        SifSetReg(SIF_SYSREG_SUBADDR, 0);
+        goto hello;
+    }
     if (cure == 1)
         left = quiet(&again);
-    if (cure > 1)
+    if (cure == 2)
         for (i = 0; i < 4; i++)
             SifRpcGetOtherData(&rd[i], (void *)0, (void *)0x01000000, 0xffff0, SIF_RPC_M_NOWAIT);
     igr_count[0] = igr_count[1] = 0, flags = (*(vu32 *)0x1000f260 & 0xff) << 24;
@@ -453,13 +498,17 @@ retry:
         if ((now = *R_D5_MADR + *R_D5_QWC) != was)
             last = cycles();
     STAGE(0x40ff40), at = 4;
+hello:
     boot = cycles() - t0;
-    n5 = igr_count[0], n6 = igr_count[1]; // what follows is the new IOP's
+    if (!soft)
+        n5 = igr_count[0], n6 = igr_count[1]; // what follows is the new IOP's
     c5 = *R_D5_CHCR, q5 = *R_D5_QWC, a5 = *R_D5_MADR, c6 = *R_D6_CHCR, q6 = *R_D6_QWC;
     flags |= (*(vu32 *)0x1000f260 & 0xff) << 16 | (*(vu32 *)0x1000f240 & 0xffff);
-    SifStopDma(); // now: a packet the old IOP did not finish must not swallow the new one's
-    if (cure == 3 || tries & 1)
-        *(vu32 *)0x1000f260 = 0xff;
+    rest = 0;
+    if (cure > 1 && !soft)
+        rest = *R_D5_QWC, sent2 = finish();
+    now = *R_D5_MADR;
+    SifStopDma();
     at = 5;
     STAGE(COLOR_YELLOW), at = 6;
     if (wd_ok)
@@ -492,10 +541,10 @@ retry:
     w[0] = 0xd0000000 | (cure & 3) << 26 | tries << 24 | wd_ok << 23 | step << 20 | left << 12 | cap(n5, 63) << 6 | cap(n6, 63);
     w[1] = (c5 >> 8 & 1) << 31 | cap(q5, 0x7fff) << 16 | (c6 >> 8 & 1) << 15 | cap(q6, 0x7fff);
     w[2] = cap(boot / 2949, 65535) << 16 | cap(t1 / 2949, 65535); // in 10 us
-    w[3] = a5, w[4] = cap((last - t0) / 2949, 65535), w[5] = again, w[6] = big << 16 | small, w[7] = flags, i = 8;
+    w[3] = a5, w[4] = cap((last - t0) / 2949, 65535), w[5] = cure > 1 ? rest : again, w[6] = cure > 1 ? sent2 : big << 16 | small, w[7] = flags, w[8] = now, i = 9;
     if (step) {
-        for (; i < 14; i++)
-            w[i] = ((vu32 *)UNCACHED_SEG(pktbuf))[i - 8];
+        for (; i < 15; i++)
+            w[i] = ((vu32 *)UNCACHED_SEG(pktbuf))[i - 9];
         w[i++] = *R_D5_CHCR, w[i++] = *R_D5_QWC << 16 | *R_D6_QWC, w[i++] = *R_D5_MADR, w[i++] = *R_D6_CHCR, w[i++] = SifGetReg(SIF_REG_SMFLAG);
         w[i++] = *R_D_STAT, w[i++] = *(vu32 *)0x1000f240; // and the other side of the link: its two channels and what lies in its buffer
         DI();
@@ -512,10 +561,16 @@ retry:
         show(w, i);
     while (step && tries == 3); // for good
     if (step) {
+        tries++;
+        if (step == 2) {
+            soft = 1;
+            goto retry;
+        }
+        soft = 0;
         SifStopDma();
         SifSetDChain();
         sent = !SifGetReg(SIF_SYSREG_SUBADDR); // the command is out, and the old IOP did not take it: let it go on
-        cure = 1, tries++;
+        cure = 1;
         goto retry;
     }
     igr_measure = 0;
