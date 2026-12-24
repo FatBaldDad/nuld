@@ -399,6 +399,8 @@ edit(S, "static inline int SetupNetDev(void)\n{\n", """static void d_restart(str
     dev9IntrEnable(DEV9_SMAP_INTR_MASK2);
 }
 
+static volatile unsigned int d_break[2] = {0x5ab07a6e, 0}; // the second word is set in the file: 1-3 = make it deaf after 12 s
+
 static void d_thread(void *arg)
 {
     struct SmapDriverData *D = &SmapDriverData;
@@ -414,6 +416,16 @@ static void d_thread(void *arg)
     while (1) {
         DelayThread(4000000);
         secs += 4;
+        if (d_break[1] && secs >= 12 && D->SmapIsInitialized) {
+            printf("smap: TEST way %u\\n", d_break[1]);
+            if (d_break[1] == 1)
+                D->RxBDIndex--;
+            else if (d_break[1] == 2)
+                dev9IntrDisable(DEV9_SMAP_ALL_INTR_MASK);
+            else
+                SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_TXMAC_ENABLE);
+            d_break[1] = 0;
+        }
         if (d_taken != taken || d_asked - asked < 2) {
             if (step && d_taken != taken) {
                 printf("smap: HEARS AGAIN after step %d, taken %u\\n", step, d_taken);
@@ -423,8 +435,9 @@ static void d_thread(void *arg)
             asked = d_asked;
             continue;
         }
-        for (full = 0; full < SMAP_BD_MAX_ENTRY && rx_bd[full].ctrl_stat & SMAP_BD_RX_EMPTY; full++)
-            ;
+        for (full = 0; full < SMAP_BD_MAX_ENTRY; full++) // the first full one
+            if (!(rx_bd[full].ctrl_stat & SMAP_BD_RX_EMPTY) && rx_bd[(full + SMAP_BD_MAX_ENTRY - 1) % SMAP_BD_MAX_ENTRY].ctrl_stat & SMAP_BD_RX_EMPTY)
+                break;
         printf("smap: DEAF at %d s, step %d, asked %u\\n", secs, step + 1, d_asked);
         printf("smap: bd %d cnt %d stat %04x full %d init %d\\n", D->RxBDIndex, SMAP_REG8(SMAP_R_RXFIFO_FRAME_CNT), rx_bd[D->RxBDIndex % SMAP_BD_MAX_ENTRY].ctrl_stat, full, D->SmapIsInitialized);
         printf("smap: int %04x mask %04x fifo %02x rd %04x\\n", SPD_REG16(SPD_R_INTR_STAT), SPD_REG16(SPD_R_INTR_MASK), SMAP_REG8(SMAP_R_RXFIFO_CTRL), SMAP_REG16(SMAP_R_RXFIFO_RD_PTR));
