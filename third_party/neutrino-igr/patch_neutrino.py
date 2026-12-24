@@ -342,7 +342,7 @@ edit(C + "src/device-fhi.c", "    if (fp_fhi_read(fid, buffer, lsn * 4, sectors 
      "    if (fp_fhi_read(fid, buffer, lsn * 4, sectors * 4) != (sectors * 4)) {")
 # TEST ONLY: limits for the waits of the in-game reset, see igr.c
 R = "ee/mini/src/sifrpc.c"
-edit(R, "static u8 pktbuf[128] ALIGNED(64);\n", "u8 pktbuf[128] ALIGNED(64);\nextern int igr_measure;\nextern u32 igr_count[2];\nint igr_late(void);\n")
+edit(R, "static u8 pktbuf[128] ALIGNED(64);\n", "u8 pktbuf[128] ALIGNED(64);\n__attribute__((weak)) int igr_measure; // igr.c has the real ones\n__attribute__((weak)) u32 igr_count[2];\n__attribute__((weak)) int igr_late(void) { return 0; }\n")
 edit("ee/mini/src/syscalls.S", "    SYSCALL WaitSema, __NR_WaitSema\n", "    SYSCALL WaitSema, __NR_WaitSema\n    SYSCALL PollSema, 0x45\n")
 edit("ee/mini/include/kernel.h", "int WaitSema(int id);\n", "int WaitSema(int id);\nint PollSema(int id);\n")
 edit(R, "    // Ready for the next one\n    iSifSetDChain();\n", "    // Ready for the next one\n    iSifSetDChain();\n    if (igr_measure)\n        igr_count[0]++, igr_count[1] += packet.header.cid == SIF_CMD_RPC_RDATA;\n")
