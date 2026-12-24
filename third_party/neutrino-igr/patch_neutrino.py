@@ -409,9 +409,9 @@ static u32 d_found[9];
 
 static void d_report(struct SmapDriverData *D)
 {
-    static const u8 regs[10] = {0, 1, 4, 5, 6, 16, 20, 21, 22, 25};
+    static const u8 regs[14] = {0, 1, 4, 5, 6, 16, 17, 20, 21, 22, 23, 25, 2, 3};
     u32 all = ~0, any = 0, v;
-    u16 p[10];
+    u16 p[14];
     int i;
     USE_SPD_REGS;
     USE_SMAP_REGS;
@@ -424,15 +424,17 @@ static void d_report(struct SmapDriverData *D)
         any |= v;
         DelayThread(100);
     }
-    for (i = 0; i < 10; i++)
+    for (i = 0; i < 14; i++)
         p[i] = _smap_read_phy(D->emac3_regbase, regs[i]);
-    printf("smap: emac %08x %08x %08x %08x %08x\\n", all, any, SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE1), SMAP_EMAC3_GET32(SMAP_R_EMAC3_RxMODE), SMAP_EMAC3_GET32(SMAP_R_EMAC3_INTR_STAT));
-    printf("smap: octets out %u in %u, fifo in %02x %d %04x out %02x %d %04x, int %04x %04x\\n", SMAP_EMAC3_GET32(SMAP_R_EMAC3_TX_OCTETS), SMAP_EMAC3_GET32(SMAP_R_EMAC3_RX_OCTETS),
-           SMAP_REG8(SMAP_R_RXFIFO_CTRL), SMAP_REG8(SMAP_R_RXFIFO_FRAME_CNT), SMAP_REG16(SMAP_R_RXFIFO_RD_PTR),
-           SMAP_REG8(SMAP_R_TXFIFO_CTRL), SMAP_REG8(SMAP_R_TXFIFO_FRAME_CNT), SMAP_REG16(SMAP_R_TXFIFO_WR_PTR), SPD_REG16(SPD_R_INTR_STAT), SPD_REG16(SPD_R_INTR_MASK));
-    printf("smap: phy %04x %04x an %04x %04x %04x sts %04x fc %04x re %04x pcs %04x ctl %04x\\n", p[0], p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9]);
-    printf("smap: found %08x %08x %08x %u %08x %08x %08x %08x, resets %03x\\n", d_found[0], d_found[1], d_found[2], d_found[3], d_found[4], d_found[5], d_found[6], d_found[7], d_found[8]);
-    printf("smap: frames %u taken %u ints %u phy %u link %d bd %d %04x\\n", d_frames, d_taken, d_ints, d_phy, D->LinkStatus, D->RxBDIndex, rx_bd[D->RxBDIndex % SMAP_BD_MAX_ENTRY].ctrl_stat);
+    printf("smap: emac %08x %08x %08x %08x %x\\n", all, any, SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE1), SMAP_EMAC3_GET32(SMAP_R_EMAC3_RxMODE), SMAP_EMAC3_GET32(SMAP_R_EMAC3_INTR_STAT));
+    printf("smap: octets out %u in %u, int %04x %04x\\n", SMAP_EMAC3_GET32(SMAP_R_EMAC3_TX_OCTETS), SMAP_EMAC3_GET32(SMAP_R_EMAC3_RX_OCTETS), SPD_REG16(SPD_R_INTR_STAT), SPD_REG16(SPD_R_INTR_MASK));
+    printf("smap: fifo in %02x %d %04x out %02x %d %04x\\n", SMAP_REG8(SMAP_R_RXFIFO_CTRL), SMAP_REG8(SMAP_R_RXFIFO_FRAME_CNT), SMAP_REG16(SMAP_R_RXFIFO_RD_PTR),
+           SMAP_REG8(SMAP_R_TXFIFO_CTRL), SMAP_REG8(SMAP_R_TXFIFO_FRAME_CNT), SMAP_REG16(SMAP_R_TXFIFO_WR_PTR));
+    printf("smap: phy %04x %04x an %04x %04x %04x 10 %04x 11 %04x\\n", p[0], p[1], p[2], p[3], p[4], p[5], p[6]);
+    printf("smap: phy 14 %04x 15 %04x 16 %04x 17 %04x 19 %04x id %04x %04x\\n", p[7], p[8], p[9], p[10], p[11], p[12], p[13]);
+    printf("smap: found %08x %08x %08x %u\\n", d_found[0], d_found[1], d_found[2], d_found[3]);
+    printf("smap: found2 %08x %08x %08x %08x, %03x\\n", d_found[4], d_found[5], d_found[6], d_found[7], d_found[8]);
+    printf("smap: frames %u taken %u ints %u phy %u link %d bd %d %x\\n", d_frames, d_taken, d_ints, d_phy, D->LinkStatus, D->RxBDIndex, rx_bd[D->RxBDIndex % SMAP_BD_MAX_ENTRY].ctrl_stat);
 }
 
 static void d_relink(struct SmapDriverData *D) // the PHY off: the driver's own link check starts it again
@@ -442,6 +444,8 @@ static void d_relink(struct SmapDriverData *D) // the PHY off: the driver's own 
     _smap_write_phy(D->emac3_regbase, SMAP_DsPHYTER_BMCR, SMAP_PHY_BMCR_PWDN);
     for (i = 0; i < 30 && D->LinkStatus; i++)
         DelayThread(100000);
+    if (D->LinkStatus) // it did not notice
+        InitPHY(D);
     for (i = 0; i < 100 && !D->LinkStatus; i++)
         DelayThread(100000);
     DelayThread(700000); // it still reads some registers
