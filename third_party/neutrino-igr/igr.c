@@ -387,16 +387,19 @@ static void wd_fake(void)
     asm volatile("la $2, 1f\n\tmtc0 $2, $30\n\tmfc0 $2, $12\n\tori $2, $2, 4\n\tmtc0 $2, $12\n\tsync.p\n\tlui $3, 0x8000\n\tori $3, $3, 0x80\n\tjr $3\n\tnop\n1:" ::: "$2", "$3");
 }
 
-// Ways: 0 first cure; 1 the same, but wait until the link is quiet before the reset. Never a transfer of this channel in
+// Ways: 0 first cure; 1 the same, but wait until the reads of the game have ended. Never a transfer of this channel in
 // normal mode: on the real console the first one stops the main processor for good (3 of 3)
 static int cure, tries, wd_ok, at; // at: how far the reset got
-static int quiet(int *moves) // until nothing has arrived for 50 ms, 1 s at most. In 4 ms
+static int quiet(int *blocks) // until no file data has arrived for 50 ms, 2 s at most: more than a command packet has. In 8 ms
 {
     u32 t0 = cycles(), t = t0, was = 0, now;
-    for (*moves = 0; cycles() - t < 50 * 294912 && cycles() - t0 < 1000 * 294912;)
-        if ((now = *R_D5_MADR + *R_D5_QWC) != was)
-            was = now, t = cycles(), ++*moves;
-    return cap((cycles() - t0) / (4 * 294912), 254);
+    for (*blocks = 0; cycles() - t < 50 * 294912 && cycles() - t0 < 2000 * 294912u; was = now)
+        if ((now = *R_D5_QWC) > 8) {
+            t = cycles();
+            if (now > was)
+                ++*blocks;
+        }
+    return cap((cycles() - t0) / (8 * 294912), 254);
 }
 static void unhook(void)
 {
