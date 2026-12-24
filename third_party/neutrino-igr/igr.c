@@ -38,8 +38,7 @@ extern unsigned char resetspu_irx[]; // resetspu/, built by tools/build_neutrino
 extern unsigned int size_resetspu_irx;
 
 // EE registers (the local ee_regs.h shadows ps2sdk's): DMA enable, control, channel CHCRs, GS CSR
-#define R_D5_MADR   ((vu32 *)0x1000c010) // from the IOP
-#define R_D5_QWC    ((vu32 *)0x1000c020)
+#define R_D5_QWC    ((vu32 *)0x1000c020) // from the IOP
 #define R_D_ENABLER ((vu32 *)0x1000f520)
 #define R_D_ENABLEW ((vu32 *)0x1000f590)
 #define R_D_CTRL    ((vu32 *)0x1000e000)
@@ -257,16 +256,16 @@ static void stop_dma_and_gs(void)
 
 static inline u32 ticks(void) { u32 t; asm volatile("mfc0 %0, $9" : "=r"(t)); return t; }
 
-// The game's threads are held, so what the IOP still reads for them comes to an end: wait until nothing has arrived for
-// 50 ms, 1 s at most. Of a transfer that the IOP's restart cuts in two, the rest would stay in the link
-static void wait_for_the_iop(void)
+// The game's threads are held, so the reads that are under way are the last ones: wait until no file data has arrived for
+// 50 ms, 2 s at most. Of a block that the IOP's restart cuts in two, the rest would stay in the link
+static void wait_for_reads(void)
 {
     const u32 ms = 294912; // COP0 Count runs at the EE clock
-    u32 start = ticks(), last = start, was = 0, now;
+    u32 start = ticks(), last = start;
 
-    while (ticks() - last < 50 * ms && ticks() - start < 1000 * ms)
-        if ((now = *R_D5_MADR + *R_D5_QWC) != was)
-            was = now, last = ticks();
+    while (ticks() - last < 50 * ms && ticks() - start < 2000 * ms)
+        if (*R_D5_QWC > 8) // more than a command packet
+            last = ticks();
 }
 
 // SifIopReset without its SifStopDma, as OPL's Reset_Iop: until it restarts, the IOP goes on sending to the EE. What is
@@ -323,7 +322,7 @@ static void IGR_Thread(void *arg)
 
     if (eec.CheatList != NULL)
         DisableCheats();
-    wait_for_the_iop();
+    wait_for_reads();
     while (!reset_iop())
         ;
     STAGE(COLOR_GREEN);
