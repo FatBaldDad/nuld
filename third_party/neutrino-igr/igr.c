@@ -286,7 +286,7 @@ extern u8 pktbuf[128]; // sifrpc.c
 int igr_measure, igr_failed;
 u32 igr_count[2]; // packets of the old IOP after the reset command, and its reads of EE memory among them
 static u32 igr_since;
-static vu32 igr_test[2] = {0x5ab07a6f, 0}; // the second word is set in the file: call the watchdog on green (emulator)
+static vu32 igr_test[2] = {0x5ab07a6f, 0}; // the second word is set from outside: low byte = call the watchdog on green or later (emulator), above it = which way + 1
 
 static u32 cycles(void)
 {
@@ -387,6 +387,12 @@ static void wd_fake(void)
     asm volatile("la $2, 1f\n\tmtc0 $2, $30\n\tmfc0 $2, $12\n\tori $2, $2, 4\n\tmtc0 $2, $12\n\tsync.p\n\tlui $3, 0x8000\n\tori $3, $3, 0x80\n\tjr $3\n\tnop\n1:" ::: "$2", "$3");
 }
 
+static void swallow(void) // what the old IOP still sends goes into memory nobody uses any more, as it comes
+{
+    DisableDmac(DMAC_SIF0);
+    SifStopDma();
+    *R_D5_MADR = 0x01000000, *R_D5_QWC = 0xffff, *R_D5_CHCR = 0x100;
+}
 static int cure, tries, wd_ok, at; // at: how far the reset got
 static void leave(int sent) // sent: the command has gone out before the watchdog came
 {
@@ -397,12 +403,10 @@ retry:
     igr_failed = igr_count[0] = igr_count[1] = 0, again = 0, left = 255, step = 1, at = 0;
     if (wd_ok)
         wd_count(6500);
-    if (cure)
+    if (cure == 1)
         DisableDmac(DMAC_SIF0); // no answers to the old IOP any more
-    if (cure == 2) { // what it still sends goes into memory nobody uses any more, as it comes
-        SifStopDma();
-        *R_D5_MADR = 0x01000000, *R_D5_QWC = 0xffff, *R_D5_CHCR = 0x100;
-    }
+    if (cure & 2)
+        swallow();
     t0 = igr_since = cycles(), at = 1;
     if (sent)
         _iop_reboot_count++, sent = 0; // SifInitRpc starts anew
@@ -412,7 +416,7 @@ retry:
     STAGE(COLOR_GREEN), at = 2;
     InitTLB(); // some games change the memory map (OPL: GT4, GTA)
     STAGE(0x20ff20), at = 3;
-    if (igr_test[1] == 1)
+    if ((u8)igr_test[1] == 1)
         igr_test[1] = 0, wd_fake();
 
     while (!SifIopSync()) {
@@ -433,7 +437,7 @@ retry:
             ;
         left = 64 - *R_D5_QWC;
         SifStopDma();
-    } else if (cure == 2)
+    } else if (cure & 2)
         left = cap(0xffff - q5, 254);
     if (cure)
         *R_D_STAT = 1 << DMAC_SIF0;
@@ -450,7 +454,7 @@ retry:
     if (!igr_failed)
         step = 3, igr_since = cycles(), SifInitIopHeap();
     at = 8;
-    if (igr_test[1] == 2)
+    if ((u8)igr_test[1] == 2)
         igr_test[1] = 0, wd_fake();
     if (!igr_failed)
         step = 4, igr_since = cycles(), SifLoadFileInit();
@@ -537,15 +541,17 @@ static void IGR_Thread(void *arg)
         ChangeThreadPriority(IGR_Thread_ID, 127);
     }
     STAGE(COLOR_BLUE);
-
-    SifInitRpc(0);
+    cure = igr_test[1] >> 8 ? (igr_test[1] >> 8) - 1 : (cycles() >> 12) & 3;
+    if (cure == 3) // at once, and nothing more is said to the old IOP but the reset
+        swallow();
+    else
+        SifInitRpc(0);
     STAGE(COLOR_MAGENTA);
     Remove_Kernel_Hooks(); // our SifSetDma hook must not catch this reset
     DisableGSM(); // also its capture-only mode, armed for the menu
 
     if (eec.CheatList != NULL)
         DisableCheats();
-    cure = (cycles() >> 12) % 3;
     wd_ok = wd_install(); // also stops the counters some games start (GT4)
     leave(0);
 }
