@@ -37,6 +37,7 @@ build iop/smap "$OUT/ilb/ps2sdk.rsp" # ps2sdk's import libraries, once for the t
 build iop/resetspu
 build iop/raagent
 build iop/cdvdman_emu
+build iop/smap
 cat > ee/ee_core/src/resetspu_irx.S <<EOF # the IGR's SPU2 reset, embedded in ee_core
     .section .rodata.resetspu_irx, "a"
     .globl resetspu_irx, size_resetspu_irx
