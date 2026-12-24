@@ -336,7 +336,7 @@ static u32 take_rest(void) // what is left in the link's buffer, into memory nob
 
 static void IGR_Thread(void *arg)
 {
-    u32 w[20], t0, t1, boot, c5, q5, a5, c6, q6, a6, left, again;
+    u32 w[20], t0, t1, boot, c5, q5, a5, c6, q6, a6, n5, n6, left, again;
     int cure = cycles() >> 12 & 1, tries = 0, step, i;
     (void)arg;
     for (;;) { // woken by the interrupt handler: the menu (game paused), or the reboot combo
@@ -392,6 +392,7 @@ retry:
             break;
     }
     boot = cycles() - t0;
+    n5 = igr_count[0], n6 = igr_count[1]; // what follows is the new IOP's
     c5 = *R_D5_CHCR, q5 = *R_D5_QWC, a5 = *R_D5_MADR, c6 = *R_D6_CHCR, q6 = *R_D6_QWC, a6 = *R_D6_MADR;
     SifStopDma(); // now: a packet the old IOP did not finish must not swallow the new one's
     if (cure)
@@ -414,7 +415,7 @@ retry:
         step = 6, igr_since = cycles(), SifExecModuleBuffer(resetspu_irx, size_resetspu_irx, 0, NULL, NULL);
     if (!igr_failed)
         step = 0;
-    w[0] = 0xd0000000 | cure << 27 | tries << 24 | step << 20 | left << 12 | cap(cure ? again : igr_count[0], 63) << 6 | cap(igr_count[1], 63);
+    w[0] = 0xd0000000 | cure << 27 | tries << 24 | step << 20 | left << 12 | cap(cure ? again : n5, 63) << 6 | cap(n6, 63);
     w[1] = (c5 >> 8 & 1) << 31 | cap(q5, 0x7fff) << 16 | (c6 >> 8 & 1) << 15 | cap(q6, 0x7fff);
     w[2] = cap(boot / 2949, 65535) << 16 | cap(t1 / 2949, 65535); // in 10 us
     w[3] = a5, w[4] = a6, i = 5;
