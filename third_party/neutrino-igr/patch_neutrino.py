@@ -317,6 +317,13 @@ for buf, count in ("system_cnf_data", 1), ("iso_buf", 2), ("buf, SECTOR_SIZE", 1
 edit(L + "iso_cnf.c", "        return fd;\n    }\n", "        return fd;\n    }\n    img_open(fd);\n")
 edit(L + "iso_cnf.c", "        return 0;\n    if (read_sector(fd, TOC_LBA", "        return 0;\n    img_open(fd);\n    if (read_sector(fd, TOC_LBA")
 C = "iop/cdvdman_emu/"
+# A transfer to the EE that the IOP's restart cuts in two blocks the link between them for good, and the in-game reset
+# hangs on yellow. This module is closed before sifman and with the interrupts off, so no other transfer starts: let the
+# running one end. Not for ever: the EE may have stopped its side
+edit(C + "src/cdvdman.c", "int _shutdown(void)\n{\n    return 0;\n}\n",
+     "int _shutdown(void)\n{\n"
+     "    for (int i = 0; i < 0x40000 && *(volatile u32 *)0xbf801528 & 0x01000000; i++) // SIF0 is running\n        ;\n"
+     "    return 0;\n}\n")
 edit(C + "Makefile", "device-fhi.o\n", "device-fhi.o zso.o\n")
 edit(C + "src/device-fhi.c", '#include "ioplib.h"\n', '#include "ioplib.h"\n#include "zso.h"\n')
 edit(C + "src/device-fhi.c", "static uint32_t iso_lsn = 0;\n",
