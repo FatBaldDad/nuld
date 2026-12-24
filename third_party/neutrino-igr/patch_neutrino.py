@@ -342,13 +342,13 @@ edit(C + "src/device-fhi.c", "    if (fp_fhi_read(fid, buffer, lsn * 4, sectors 
      "    if (fp_fhi_read(fid, buffer, lsn * 4, sectors * 4) != (sectors * 4)) {")
 # TEST ONLY: limits for the waits of the in-game reset, see igr.c
 R = "ee/mini/src/sifrpc.c"
-edit(R, "static u8 pktbuf[128] ALIGNED(64);\n", "u8 pktbuf[128] ALIGNED(64);\nextern int igr_measure;\nextern u32 igr_count[2];\nint igr_late(void);\n"
-     "static int poll_sema(int id)\n{\n    register int v0 __asm__(\"$2\");\n    register int v1 __asm__(\"$3\") = 0x45;\n    register int a0 __asm__(\"$4\") = id;\n"
-     "    __asm__ volatile(\"syscall\" : \"=r\"(v0) : \"r\"(v1), \"r\"(a0) : \"memory\");\n    return v0;\n}\n")
+edit(R, "static u8 pktbuf[128] ALIGNED(64);\n", "u8 pktbuf[128] ALIGNED(64);\nextern int igr_measure;\nextern u32 igr_count[2];\nint igr_late(void);\n")
+edit("ee/mini/src/syscalls.S", "    SYSCALL WaitSema, __NR_WaitSema\n", "    SYSCALL WaitSema, __NR_WaitSema\n    SYSCALL PollSema, 0x45\n")
+edit("ee/mini/include/kernel.h", "int WaitSema(int id);\n", "int WaitSema(int id);\nint PollSema(int id);\n")
 edit(R, "    // Ready for the next one\n    iSifSetDChain();\n", "    // Ready for the next one\n    iSifSetDChain();\n    if (igr_measure)\n        igr_count[0]++, igr_count[1] += packet.header.cid == SIF_CMD_RPC_RDATA;\n")
 edit(R, "        while (!(SifGetReg(SIF_REG_SMFLAG) & SIF_STAT_CMDINIT))\n            ;\n", "        while (!(SifGetReg(SIF_REG_SMFLAG) & SIF_STAT_CMDINIT))\n            if (igr_measure && igr_late())\n                return;\n")
 edit(R, "    while (!sregs[SREG_RPCINIT])\n        ;\n", "    while (!sregs[SREG_RPCINIT])\n        if (igr_measure && igr_late())\n            return;\n")
 edit(R, "    if (!(mode & SIF_RPC_M_NOWAIT)) {\n        WaitSema(cd->sema_id);\n        DeleteSema(cd->sema_id);\n    }\n",
-     "    if (!(mode & SIF_RPC_M_NOWAIT)) {\n        if (igr_measure) {\n            while (poll_sema(cd->sema_id) < 0)\n                if (igr_late()) {\n                    DeleteSema(cd->sema_id);\n"
+     "    if (!(mode & SIF_RPC_M_NOWAIT)) {\n        if (igr_measure) {\n            while (PollSema(cd->sema_id) < 0)\n                if (igr_late()) {\n                    DeleteSema(cd->sema_id);\n"
      "                    return -E_SIF_PKT_SEND;\n                }\n        } else\n            WaitSema(cd->sema_id);\n        DeleteSema(cd->sema_id);\n    }\n")
 print("patched")

@@ -18,6 +18,7 @@
 
 #include <kernel.h>
 #include <iopcontrol.h>
+#include <iopheap.h>
 #include <loadfile.h>
 #include <sbv_patches.h>
 #include <sifcmd.h>
