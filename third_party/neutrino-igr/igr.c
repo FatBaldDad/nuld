@@ -388,7 +388,7 @@ static void wd_fake(void)
 }
 
 static int cure, tries, wd_ok, at; // at: how far the reset got
-static void leave(void)
+static void leave(int sent) // sent: the command has gone out before the watchdog came
 {
     u32 w[20], t0, t1, boot, c5, q5, a5, c6, q6, a6, n5, n6, left, again;
     int step, i;
@@ -404,12 +404,15 @@ retry:
         *R_D5_MADR = 0x01000000, *R_D5_QWC = 0xffff, *R_D5_CHCR = 0x100;
     }
     t0 = igr_since = cycles(), at = 1;
-    while (!reset_iop() && !igr_late())
-        ;
+    if (sent)
+        _iop_reboot_count++, sent = 0; // SifInitRpc starts anew
+    else
+        while (!reset_iop() && !igr_late())
+            ;
     STAGE(COLOR_GREEN), at = 2;
     InitTLB(); // some games change the memory map (OPL: GT4, GTA)
     STAGE(0x20ff20), at = 3;
-    if (igr_test[1])
+    if (igr_test[1] == 1)
         igr_test[1] = 0, wd_fake();
 
     while (!SifIopSync()) {
@@ -447,6 +450,8 @@ retry:
     if (!igr_failed)
         step = 3, igr_since = cycles(), SifInitIopHeap();
     at = 8;
+    if (igr_test[1] == 2)
+        igr_test[1] = 0, wd_fake();
     if (!igr_failed)
         step = 4, igr_since = cycles(), SifLoadFileInit();
     at = 9;
@@ -503,8 +508,8 @@ __attribute__((used)) void wd_back(void) // where the watchdog goes on, on the t
     if (tries == 3)
         for (;;)
             show(w, 23);
-    cure = 2, tries++;
-    leave();
+    cure = 2, i = at, tries++;
+    leave(i > 1);
 }
 
 static void IGR_Thread(void *arg)
@@ -542,7 +547,7 @@ static void IGR_Thread(void *arg)
         DisableCheats();
     cure = (cycles() >> 12) % 3;
     wd_ok = wd_install(); // also stops the counters some games start (GT4)
-    leave();
+    leave(0);
 }
 
 static int IGR_Intc_Handler(int cause)
