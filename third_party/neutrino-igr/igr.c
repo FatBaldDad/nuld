@@ -20,6 +20,7 @@
 #include <iopcontrol.h>
 #include <loadfile.h>
 #include <sbv_patches.h>
+#include <sifcmd.h>
 #include "iopmgr.h"
 #include <sifrpc.h>
 #include "ee_debug.h"
@@ -252,6 +253,27 @@ static void stop_dma_and_gs(void)
         ;
 }
 
+// SifIopReset without its SifStopDma, as OPL's Reset_Iop: until it restarts, the IOP goes on sending to the EE. What is
+// stopped on its way there is taken for the first packet of the new IOP, and nothing answers any more (a hang on yellow)
+static int reset_iop(void)
+{
+    static SifCmdResetData_t pkt __attribute__((aligned(64))); // zeros: mode 0, no arguments
+    SifDmaTransfer_t dmat = {&pkt, (void *)SifGetReg(SIF_SYSREG_SUBADDR), sizeof(pkt), SIF_DMA_ERT | SIF_DMA_INT_O};
+
+    _iop_reboot_count++; // SifInitRpc starts anew
+    pkt.header.psize = sizeof(pkt);
+    pkt.header.cid = SIF_CMD_RESET_CMD;
+    SifWriteBackDCache(&pkt, sizeof(pkt));
+    SifSetReg(SIF_REG_SMFLAG, SIF_STAT_BOOTEND);
+    if (!SifSetDma(&dmat, 1))
+        return 0;
+    SifSetReg(SIF_REG_SMFLAG, SIF_STAT_SIFINIT);
+    SifSetReg(SIF_REG_SMFLAG, SIF_STAT_CMDINIT);
+    SifSetReg(SIF_SYSREG_RPCINIT, 0);
+    SifSetReg(SIF_SYSREG_SUBADDR, 0);
+    return 1;
+}
+
 static void IGR_Thread(void *arg)
 {
     (void)arg;
@@ -285,7 +307,7 @@ static void IGR_Thread(void *arg)
 
     if (eec.CheatList != NULL)
         DisableCheats();
-    while (!SifIopReset("", 0))
+    while (!reset_iop())
         ;
     STAGE(COLOR_GREEN);
     InitTLB(); // some games change the memory map (OPL: GT4, GTA)
@@ -297,6 +319,7 @@ static void IGR_Thread(void *arg)
 
     while (!SifIopSync())
         ;
+    SifStopDma(); // now: a packet the old IOP did not finish must not swallow the new one's
     STAGE(COLOR_YELLOW);
     // Finish the SIF handshake with the new IOP (EELOAD cannot use it otherwise), and stop the game's SPU2 DMA (the
     // looping sound): left running, it hangs the BIOS's CLEARSPU when OSDSYS starts. Both as OPL

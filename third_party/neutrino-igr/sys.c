@@ -20,10 +20,9 @@ SYSCALL(CreateThread, 0x20);
 SYSCALL(StartThread, 0x22);
 SYSCALL(ChangeThreadPriority, 0x29);
 SYSCALL(iChangeThreadPriority, -0x2a);
-SYSCALL(iGetThreadId, -0x2f);
 SYSCALL(iWakeupThread, -0x34);
 SYSCALL(SuspendThread, 0x37);
-SYSCALL(_iSuspendThread, -0x38);
+SYSCALL(iSuspendThread, -0x38); // it freezes the interrupted thread too: no wrapper, as in ps2sdk without InitThread()
 SYSCALL(ResumeThread, 0x39);
 SYSCALL(_SetTLBEntry, 0x56);
 SYSCALL(iSifDmaStat, -0x76);
@@ -33,8 +32,6 @@ SYSCALL(_InitTLB, 0x82);
 int _EnableIntc(int cause);
 int _iDisableIntc(int cause);
 int _iDisableDmac(int channel);
-int iGetThreadId(void);
-int _iSuspendThread(int id);
 int _SetTLBEntry(u32 index, u32 page_mask, u32 entry_hi, u32 entry_lo0, u32 entry_lo1);
 int GetMemorySize(void);
 void _InitTLB(void);
@@ -61,10 +58,6 @@ int iDisableDmac(int channel)
     __asm__ volatile("sync");
     return res;
 }
-
-// The kernel's own cannot suspend the thread that runs: ps2sdk's leaves that one alone too, unless a helper thread
-// of its own runs, which ee_core never had
-int iSuspendThread(int id) { return iGetThreadId() == id ? -1 : _iSuspendThread(id); }
 
 // The memory map of a 32 MB console: page mask, high and the two low halves of each entry
 #define TLB_WIRED 31 // the kernel's and the default ones; the rest are the accelerated uncached mirror
