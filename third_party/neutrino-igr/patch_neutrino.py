@@ -392,8 +392,9 @@ edit(S, "static inline int SetupNetDev(void)\n{\n", """static void d_restart(str
     D->TxBufferSpaceAvailable = SMAP_TX_BUFSIZE;
     D->NumPacketsInTx = D->TxBDIndex = D->TxDNVBDIndex = D->RxBDIndex = 0;
     SMAP_REG16(SMAP_R_INTR_CLR) = DEV9_SMAP_ALL_INTR_MASK;
-    for (i = 0; i < 10; i++)
-        SMAP_EMAC3_SET32(regs[i], keep[i]);
+    for (i = 0; i < 10; i++) {
+        SMAP_EMAC3_SET32(regs[i], keep[i]); // two statements
+    }
     SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_TXMAC_ENABLE | SMAP_E3_RXMAC_ENABLE);
     SignalSema(tx_sema);
     dev9IntrEnable(DEV9_SMAP_INTR_MASK2);
@@ -422,9 +423,9 @@ static void d_thread(void *arg)
                 D->RxBDIndex--;
             else if (d_break[1] == 2)
                 dev9IntrDisable(DEV9_SMAP_ALL_INTR_MASK);
-            else if (d_break[1] == 3)
-                SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_TXMAC_ENABLE);
-            else if (d_break[1] == 4)
+            else if (d_break[1] == 3) {
+                SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_TXMAC_ENABLE); // two statements
+            } else if (d_break[1] == 4)
                 d_restart(D);
             else
                 InitPHY(D);
