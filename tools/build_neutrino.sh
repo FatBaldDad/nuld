@@ -54,6 +54,6 @@ grep -E ' _end( |$)' "$OUT/obj/ee_core/ee_core.map" # the 64 KB region ends at 0
 build ee/loader "$OUT/neutrino_unpacked.elf"
 mkdir -p "$REPO/dist/neutrino/modules"
 cp "$OUT/neutrino_unpacked.elf" "$REPO/dist/neutrino/neutrino.elf"
-cp "$OUT/ee_core.elf" "$OUT/irx/raagent.irx" "$OUT/irx/cdvdman_emu.irx" "$REPO/dist/neutrino/modules/"
+cp "$OUT/irx/smap.irx" "$OUT/ee_core.elf" "$OUT/irx/raagent.irx" "$OUT/irx/cdvdman_emu.irx" "$REPO/dist/neutrino/modules/"
 ls -la "$REPO/dist/neutrino" "$REPO/dist/neutrino/modules"
 echo "copy dist/neutrino/ over mass0:/neutrino/ (official $BASE release)"

@@ -351,4 +351,122 @@ edit(R, "    while (!sregs[SREG_RPCINIT])\n        ;\n", "    while (!sregs[SREG
 edit(R, "    if (!(mode & SIF_RPC_M_NOWAIT)) {\n        WaitSema(cd->sema_id);\n        DeleteSema(cd->sema_id);\n    }\n",
      "    if (!(mode & SIF_RPC_M_NOWAIT)) {\n        if (igr_measure) {\n            while (PollSema(cd->sema_id) < 0)\n                if (igr_late()) {\n                    DeleteSema(cd->sema_id);\n"
      "                    return -E_SIF_PKT_SEND;\n                }\n        } else\n            WaitSema(cd->sema_id);\n        DeleteSema(cd->sema_id);\n    }\n")
+# TEST ONLY: the network driver watches itself
+X, S = "iop/smap/src/xfer.c", "iop/smap/src/smap.c"
+edit(X, "static int tx_sema = -1;\n", "int tx_sema = -1;\nunsigned int d_frames, d_taken, d_asked; // TEST ONLY\n")
+edit(X, "        if (!(ctrl_stat & SMAP_BD_RX_EMPTY)) {\n", "        if (!(ctrl_stat & SMAP_BD_RX_EMPTY)) {\n            d_frames++;\n")
+edit(X, "                    if (g_rx_callback == NULL || g_rx_callback(length, g_hdr_buf, hdr_len) < 0)\n                        SMAP_REG16(SMAP_R_RXFIFO_RD_PTR) = pointer + LengthRounded;\n",
+     "                    if (g_rx_callback == NULL || g_rx_callback(length, g_hdr_buf, hdr_len) < 0)\n                        SMAP_REG16(SMAP_R_RXFIFO_RD_PTR) = pointer + LengthRounded;\n                    else\n                        d_taken++;\n")
+edit(X, "    // Wait up to 2 seconds for autonegotiation to complete.\n", "    const u8 *h = header;\n    if (headersize >= 38 && !(h[36] == 0x47 && (h[37] & 0xfe) == 0x12)) // not the console text and the achievements\n        d_asked++;\n    // Wait up to 2 seconds for autonegotiation to complete.\n")
+edit(S, "static int InitPHY(struct SmapDriverData *SmapDrivPrivData)\n{\n", "static unsigned int d_ints, d_phy; // TEST ONLY\nextern unsigned int d_frames, d_taken, d_asked;\nextern int tx_sema;\n\nstatic int InitPHY(struct SmapDriverData *SmapDrivPrivData)\n{\n")
+edit(S, "    LinkSpeed100M = 0;\n    if (EnableVerboseOutput != 0)\n", "    d_phy++;\n    LinkSpeed100M = 0;\n    if (EnableVerboseOutput != 0)\n")
+edit(S, "    dev9IntrDisable(DEV9_SMAP_ALL_INTR_MASK);\n    iSetEventFlag(", "    d_ints++;\n    dev9IntrDisable(DEV9_SMAP_ALL_INTR_MASK);\n    iSetEventFlag(")
+edit(S, "static inline int SetupNetDev(void)\n{\n", """static void d_restart(struct SmapDriverData *D)
+{
+    static const u16 regs[] = {SMAP_R_EMAC3_MODE1, SMAP_R_EMAC3_TxMODE1, SMAP_R_EMAC3_RxMODE, SMAP_R_EMAC3_INTR_ENABLE, SMAP_R_EMAC3_ADDR_HI, SMAP_R_EMAC3_ADDR_LO,
+                               SMAP_R_EMAC3_PAUSE_TIMER, SMAP_R_EMAC3_INTER_FRAME_GAP, SMAP_R_EMAC3_TX_THRESHOLD, SMAP_R_EMAC3_RX_WATERMARK};
+    u32 keep[10];
+    int i;
+    USE_SMAP_REGS;
+    USE_SMAP_EMAC3_REGS;
+    USE_SMAP_TX_BD;
+    USE_SMAP_RX_BD;
+
+    dev9IntrDisable(DEV9_SMAP_ALL_INTR_MASK);
+    WaitSema(tx_sema);
+    for (i = 0; i < 10; i++)
+        keep[i] = SMAP_EMAC3_GET32(regs[i]);
+    SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_SOFT_RESET);
+    for (i = 0; i < 10 && SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE0) & SMAP_E3_SOFT_RESET; i++)
+        DelayThread(1000);
+    SMAP_REG8(SMAP_R_TXFIFO_CTRL) = SMAP_TXFIFO_RESET;
+    SMAP_REG8(SMAP_R_RXFIFO_CTRL) = SMAP_RXFIFO_RESET;
+    DelayThread(2000);
+    SMAP_REG8(SMAP_R_BD_MODE) = 0;
+    for (i = 0; i < SMAP_BD_MAX_ENTRY; i++) {
+        tx_bd[i].ctrl_stat = 0;
+        rx_bd[i].ctrl_stat = SMAP_BD_RX_EMPTY;
+        rx_bd[i].length = 0;
+        rx_bd[i].pointer = 0;
+    }
+    D->TxBufferSpaceAvailable = SMAP_TX_BUFSIZE;
+    D->NumPacketsInTx = D->TxBDIndex = D->TxDNVBDIndex = D->RxBDIndex = 0;
+    SMAP_REG16(SMAP_R_INTR_CLR) = DEV9_SMAP_ALL_INTR_MASK;
+    for (i = 0; i < 10; i++)
+        SMAP_EMAC3_SET32(regs[i], keep[i]);
+    SMAP_EMAC3_SET32(SMAP_R_EMAC3_MODE0, SMAP_E3_TXMAC_ENABLE | SMAP_E3_RXMAC_ENABLE);
+    SignalSema(tx_sema);
+    dev9IntrEnable(DEV9_SMAP_INTR_MASK2);
+}
+
+static void d_thread(void *arg)
+{
+    struct SmapDriverData *D = &SmapDriverData;
+    unsigned int taken = 0, asked = 0;
+    int step = 0, full, secs = 0;
+    iop_thread_info_t t;
+    iop_event_info_t e;
+    USE_SPD_REGS;
+    USE_SMAP_REGS;
+    USE_SMAP_EMAC3_REGS;
+    USE_SMAP_RX_BD;
+
+    while (1) {
+        DelayThread(4000000);
+        secs += 4;
+        if (d_taken != taken || d_asked - asked < 2) {
+            if (step && d_taken != taken) {
+                printf("smap: HEARS AGAIN after step %d, taken %u\\n", step, d_taken);
+                step = 0;
+            }
+            taken = d_taken;
+            asked = d_asked;
+            continue;
+        }
+        for (full = 0; full < SMAP_BD_MAX_ENTRY && rx_bd[full].ctrl_stat & SMAP_BD_RX_EMPTY; full++)
+            ;
+        printf("smap: DEAF at %d s, step %d, asked %u\\n", secs, step + 1, d_asked);
+        printf("smap: bd %d cnt %d stat %04x full %d init %d\\n", D->RxBDIndex, SMAP_REG8(SMAP_R_RXFIFO_FRAME_CNT), rx_bd[D->RxBDIndex % SMAP_BD_MAX_ENTRY].ctrl_stat, full, D->SmapIsInitialized);
+        printf("smap: int %04x mask %04x fifo %02x rd %04x\\n", SPD_REG16(SPD_R_INTR_STAT), SPD_REG16(SPD_R_INTR_MASK), SMAP_REG8(SMAP_R_RXFIFO_CTRL), SMAP_REG16(SMAP_R_RXFIFO_RD_PTR));
+        printf("smap: emac %08x %08x %08x %08x\\n", SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE0), SMAP_EMAC3_GET32(SMAP_R_EMAC3_MODE1), SMAP_EMAC3_GET32(SMAP_R_EMAC3_RxMODE), SMAP_EMAC3_GET32(SMAP_R_EMAC3_INTR_STAT));
+        printf("smap: rx %04x %d %04x, %04x %d %04x\\n", rx_bd[0].ctrl_stat, rx_bd[0].length, rx_bd[0].pointer, rx_bd[1].ctrl_stat, rx_bd[1].length, rx_bd[1].pointer);
+        printf("smap: frames %u taken %u ints %u phy %u link %d\\n", d_frames, d_taken, d_ints, d_phy, D->LinkStatus);
+        ReferThreadStatus(D->IntrHandlerThreadID, &t);
+        ReferEventFlagStatus(D->Dev9IntrEventFlag, &e);
+        printf("smap: thread %x wait %x events %x\\n", t.status, t.waitType, e.currBits);
+        switch (++step) {
+            case 1:
+                SetEventFlag(D->Dev9IntrEventFlag, SMAP_EVENT_INTR);
+                break;
+            case 2:
+                HandleRxIntr(D);
+                break;
+            case 3:
+                if (SMAP_REG8(SMAP_R_RXFIFO_FRAME_CNT) && full < SMAP_BD_MAX_ENTRY)
+                    D->RxBDIndex = full;
+                HandleRxIntr(D);
+                break;
+            case 4:
+                d_restart(D);
+                break;
+            default:
+                InitPHY(D);
+                step = 5;
+        }
+        taken = d_taken;
+        asked = d_asked;
+    }
+}
+
+static inline int SetupNetDev(void)
+{
+""")
+edit(S, "    SetEventFlag(SmapDriverData.Dev9IntrEventFlag, SMAP_EVENT_START);\n", """    SetEventFlag(SmapDriverData.Dev9IntrEventFlag, SMAP_EVENT_START);
+
+    ThreadData.thread = (void *)&d_thread;
+    ThreadData.priority = 0x7a;
+    ThreadData.stacksize = 0x1000;
+    if ((result = CreateThread(&ThreadData)) >= 0)
+        StartThread(result, NULL);
+""")
 print("patched")
