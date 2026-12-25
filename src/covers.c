@@ -149,7 +149,7 @@ void covers_dir(void)
 			return;
 		}
 	if (strcasecmp(want, "usb") && !src_why)
-		snprintf(why, sizeof(why), _("[portadas] carpeta = %s is not up: covers stay on the USB"), want), src_why = why;
+		snprintf(why, sizeof(why), _("Cover folder %s unavailable, keeping covers on USB"), want), src_why = why;
 }
 
 static int wants_cover(int i) // a PS2 / PS1 game without covers on the USB

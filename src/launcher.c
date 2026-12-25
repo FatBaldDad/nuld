@@ -151,7 +151,7 @@ static void splash(int t, float fade)
 	char st[64];
 	float goal = stage < 2 ? 0.05f * stage : stage == 3 ? 1 : 0.1f + 0.9f * (total_n ? (float)done_n / total_n : 0);
 	shown += (goal - shown) * 0.08f;
-	if (stage == 0) snprintf(st, sizeof(st), home_wait ? _("No nuld/ folder on USB, MX4SIO, iLink or HDD: retrying") : _("Starting USB"));
+	if (stage == 0) snprintf(st, sizeof(st), home_wait ? _("nuld/ not found on USB, MX4SIO, iLink or HDD, retrying") : _("Starting USB"));
 	else if (stage == 1) snprintf(st, sizeof(st), _("Reading memory cards"));
 	else snprintf(st, sizeof(st), _("Loading games  %02d / %02d"), done_n, total_n);
 	gfx_begin();
@@ -257,10 +257,10 @@ int main(int argc, char *argv[])
 		refilter();
 		if (!nord && filter != F_ALL) filter = F_ALL, refilter(); // the last favourite went: back to all
 		if (nord && pos[sel] < 0) sel = order[0]; // e.g. the disc changed kind under a PS1 filter
-		if (stub_new) stub_new = 0, toast = 240, toast_msg = _("Boot stub installed on the memory card: BOOT/NULD.ELF");
+		if (stub_new) stub_new = 0, toast = 240, toast_msg = _("Installed BOOT/NULD.ELF on the memory card");
 		static char upd_msg[96];
 		if (upd_avail == 1) upd_avail = 2, toast = 360, toast_msg = upd_msg, // #15
-			snprintf(upd_msg, sizeof(upd_msg), _("NULD %s available: START to see what's new"), upd.version);
+			snprintf(upd_msg, sizeof(upd_msg), _("NULD %s is out: press START for details"), upd.version);
 		static int ra_told; // phase 16: once per boot
 		if (ra_down && !ra_told) ra_told = 1, toast = 240, toast_msg = ra_down == 1 ? _("Achievements: no network") : _("Achievements: no server");
 		if (w_first && usb && booted) wiz_open(), w_first = 0, play(S_PANEL, 70); // first boot (#15)
@@ -274,7 +274,7 @@ int main(int argc, char *argv[])
 			else if (pressed & PAD_CROSS && upd_row == 2) {
 				ini_set(&cfg, "actualizaciones", "omitir", upd.version);
 				cfg_write_req = 1, SignalSema(icon_sema); // the icon thread writes it: one writer of config.ini
-				toast = 180, toast_msg = _("Not reminded of this version");
+				toast = 180, toast_msg = _("Won't remind you again");
 				upd_row = -1, upd_seen = 1, play(S_PANEL, 70);
 			} else if (pressed & (PAD_CROSS | PAD_CIRCLE | PAD_START)) upd_row = -1, upd_seen = 1, play(S_PANEL, 70);
 		} else if (wiz >= 0) { // setup wizard owns the pad until ○ / Save (#15)
@@ -299,7 +299,7 @@ int main(int argc, char *argv[])
 					if (gicon_state[sel] == 2) gicon_state[sel] = 0, gicon[sel] = NULL; // ponytail: the old icon leaks
 				}
 				if (usb && !games_save())
-					toast = 180, toast_msg = _("Could not save the options to the USB");
+					toast = 180, toast_msg = _("Couldn't save options to USB");
 			}
 		} else if (ach_row >= 0) { // Logros panel owns the pad until ○/△ (phase 16)
 			int n = ra_list_for == sel && ra_list_st == 2 ? ra_list_n : 0, d = 0;
@@ -368,7 +368,7 @@ int main(int argc, char *argv[])
 				const char *why = launch_problem(sel);
 				play(why ? S_EDGE : S_CONFIRM, 85);
 				if (!why) launch(sel); // does not return when the program loads
-				toast = 150, toast_msg = why ? why : launch_err ? launch_err : _("Could not start");
+				toast = 150, toast_msg = why ? why : launch_err ? launch_err : _("Couldn't start");
 			}
 		}
 		if (toast > 0) toast--;
