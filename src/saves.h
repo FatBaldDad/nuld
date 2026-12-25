@@ -11,6 +11,7 @@ int uses_vmc(int i);
 extern sceMcTblGetDir *vdir[MAXC]; // icon / loader thread before vmc_state = 2; the render thread frees it (△)
 extern int vmc_n[MAXC];
 extern volatile char vmc_state[MAXC];
+extern volatile int vmc_busy; // a card's HTTP in flight (icon thread or worker): launch waits for it before net_down
 void vmc_name(int i, char *out, int n);
 void vmc_file(int i, char *out, int n);
 void vmc_load(int i);

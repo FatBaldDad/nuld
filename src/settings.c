@@ -8,35 +8,37 @@
 
 const setting settings[] = {
 	{"ui", "idioma", "en", "es|en|pt", SET_DISPLAY, {"es", "en", "pt"}, N_("Language"),
-	 N_("language of the interface and of these comments: es = Spanish (español), en = English, pt = Portuguese (português)")},
+	 N_("Menu language (also used for the config.ini comments): es = Spanish, en = English, pt = Portuguese")},
 	{"ui", "tema", "torres", NULL, SET_DISPLAY, {NULL}, N_("Theme"),
-	 N_("tema (theme): torres (prisms of light in a blue night), nuld (black and acid green, v1.2's), cristal, aurora,\n"
-	   "liquid, onda, orbit, techstep, wireframe, neuro, fosforo, papel. Also chosen in the setup panel (START);\n"
-	   "or the name of a folder in nuld/themes (a theme somebody made: docs/themes.md)")},
-	{"juegos", "origen", "usb", "usb,hdd,mx4sio,ilink,mmce,udpbd,udpfs", SET_GAMES, {NULL}, N_("Games from"),
-	 N_("where to look for PS2 games (DVD and CD folders), comma-separated: usb, hdd, mx4sio, ilink, mmce,\n"
-	   "udpbd, udpfs. hdd = internal exFAT disk, or APA with HD Loader partitions. udpbd uses the fixed IP of [red];\n"
-	   "udpfs, the server below. mx4sio and mmce do not go together. Settings, Neutrino, POPS and APPS stay\n"
-	   "on the USB (covers: [portadas] carpeta).")},
+	 N_("Menu theme: torres (light prisms on a blue night), nuld (black and acid green, from v1.2), cristal, aurora,\n"
+	   "liquid, onda, orbit, techstep, wireframe, neuro, fosforo, papel, or a custom theme folder in nuld/themes\n"
+	   "(see docs/themes.md)")},
+	{"juegos", "origen", "usb", "usb,hdd,mx4sio,ilink,mmce,udpbd,udpfs", SET_GAMES, {NULL}, N_("Sources"),
+	 N_("Where NULD looks for PS2 games (DVD and CD folders). Separate with commas: usb, hdd, mx4sio, ilink,\n"
+	   "mmce, udpbd, udpfs. hdd = internal exFAT drive or HD Loader partitions. udpbd needs a static IP\n"
+	   "(NETWORK tab); udpfs uses the game server. MX4SIO and MMCE can't be used together. Settings,\n"
+	   "Neutrino, POPS and APPS always stay on the USB drive.")},
 	{"juegos", "servidor", "", NULL, SET_NETWORK, {NULL}, N_("Game server"),
-	 N_("udpfs: IP of the game server running nuld_catalog (lists the games; covers and achievements keep working).\n"
-	   "Empty = any udpfs server on the network (Server2PS2...), with the fixed IP of [red], no online covers/achievements")},
+	 N_("IP of the UDPFS game server running nuld_catalog, which provides the game list, covers and\n"
+	   "achievements. Leave empty to use any UDPFS server (needs a static IP under NETWORK; no online\n"
+	   "covers or achievements)")},
 	{"juegos", "logo", "no", "si|no", SET_DISPLAY, {NULL}, N_("PS2 logo"),
-	 N_("si = the PlayStation 2 logo before each game, as with a disc (a few seconds more). A game from another\n"
-	   "region than the console (PAL on NTSC or the reverse) may not start this way: keep it at no")},
+	 N_("si = show the PS2 logo before each game, like a real disc (adds a few seconds). Games from another\n"
+	   "region (PAL on NTSC or vice versa) may not boot this way, so keep it at no for those")},
 	{"memorycard", "modo", "juego", "juego|compartida|fisica", SET_CARDS, {NULL}, N_("Memory card"),
-	 N_("memory card for PS2 games: juego = a virtual card per game (VMC/<serial>.bin on the same\n"
-	   "device, created on first play), compartida = one virtual card for all (VMC/NULD.bin), fisica = the one in slot 1.\n"
-	   "Each game can change it with triangle. HD Loader only allows the physical one; an MMCE switches to the game's.")},
-	{"video", "modo", "480p", "nativo|480p|1080i", SET_DISPLAY, {NULL}, N_("Games' video"),
-	 N_("video mode of the games: nativo, 480p or 1080i (each game can change it with triangle)")},
-	{"video", "pantalla", "720p", "720p|480i", SET_DISPLAY, {NULL}, N_("Menu screen"),
-	 N_("menu screen: 720p, or 480i for a CRT TV (with 480i the games run native, except the ones you change\n"
-	   "with triangle). L2+R2 together switches it and saves it here, in case nothing shows")},
+	 N_("Memory card for PS2 games. Per-game virtual (juego): one card file per game,\n"
+	   "VMC/<serial>.bin on the game's drive, created on first play. Shared virtual (compartida): one card\n"
+	   "file for all games (VMC/NULD.bin). Physical (fisica): the card in slot 1. Change it per game with triangle.\n"
+	   "HD Loader games always use the real card; an MMCE switches to the game's own card.")},
+	{"video", "modo", "480p", "nativo|480p|1080i", SET_DISPLAY, {NULL}, N_("Game video"),
+	 N_("Game video mode: native (nativo), 480p or 1080i. Change it per game with triangle.")},
+	{"video", "pantalla", "720p", "720p|480i", SET_DISPLAY, {NULL}, N_("Menu video"),
+	 N_("Menu resolution: 720p, or 480i for CRT TVs (with 480i, games run in native mode unless changed\n"
+	   "with triangle). Blank screen? Press L2+R2 together to switch and save")},
 	{"sonido", "volumen", "100", "0-100", SET_DISPLAY, {NULL}, N_("Volume"),
-	 N_("volume of the menu sounds, 0-100")},
+	 N_("Menu sound volume (0-100)")},
 	{"red", "ip", "dhcp", NULL, SET_NETWORK, {NULL}, N_("IP address"),
-	 N_("ip = dhcp, or a fixed IP with its mascara (netmask), puerta (gateway) and dns; dns also works with dhcp (e.g. 1.1.1.1)")},
+	 N_("dhcp, or a static IP with its mascara (netmask), puerta (gateway) and dns. dns also works with dhcp (e.g. 1.1.1.1)")},
 	{"red", "mascara", "255.255.255.0", NULL, SET_NETWORK, {NULL}, N_("Netmask"),
 	 NULL},
 	{"red", "puerta", "", NULL, SET_NETWORK, {NULL}, N_("Gateway"),
@@ -44,39 +46,39 @@ const setting settings[] = {
 	{"red", "dns", "", NULL, SET_NETWORK, {NULL}, "DNS",
 	 NULL},
 	{"portadas", "descargar", "si", "si|no", SET_GAMES, {NULL}, N_("Download covers"),
-	 N_("si = download the missing covers from the internet (github xlenore/ps2-covers), with the cable in")},
-	{"portadas", "carpeta", "usb", "usb|hdd|mx4sio|ilink|mmce|udpbd", SET_GAMES, {NULL}, N_("Covers on"),
-	 N_("where to keep them: usb, or a source of [juegos] origen with a disk of its own (hdd, mx4sio, ilink, mmce,\n"
-	   "udpbd; on the internal disk they load faster). If it is not there, on the USB. The ones you have are not\n"
-	   "moved: copy the covers folder over, or they are made again")},
+	 N_("si = download missing covers from the internet (github xlenore/ps2-covers). Needs the network cable")},
+	{"portadas", "carpeta", "usb", "usb|hdd|mx4sio|ilink|mmce|udpbd", SET_GAMES, {NULL}, N_("Covers in"),
+	 N_("Where to store covers: usb, or a game source with its own drive (hdd, mx4sio, ilink, mmce, udpbd;\n"
+	   "they load faster from an internal drive). Falls back to USB if unavailable. Existing covers aren't\n"
+	   "moved: copy the covers folder yourself, or they'll be downloaded again")},
 	{"actualizaciones", "buscar", "si", "si|no", SET_UPDATES, {NULL}, N_("Check for updates"),
-	 N_("si = at boot, with the network cable in, check for a new NULD version (installed with START)")},
+	 N_("si = check for a new NULD version at boot (needs the network cable). Press START to install it")},
 	{"actualizaciones", "omitir", "", NULL, SET_UPDATES, {NULL}, N_("Skipped version"),
-	 N_("a version not to be told about (set by \"Don't remind me of this version\"); empty = tell about every one")},
+	 N_("Version you won't be reminded about (set by \"Don't remind me of this version\"); empty = remind me of every version")},
 	{"logros", "activos", "si", "si|no", SET_ACH, {NULL}, "RetroAchievements",
-	 N_("RetroAchievements: si = ask the home xeRAbora client whether the game has achievements (with the\n"
-	   "network cable in), no = no achievements at all")},
+	 N_("si = ask the xeRAbora client on your network whether a game has RetroAchievements (needs the\n"
+	   "network cable). no = no achievements")},
 	{"logros", "servidor", "", NULL, SET_ACH, {NULL}, N_("Achievements client"),
-	 N_("IP of the client; empty = look for it on the network")},
+	 N_("xeRAbora client IP; empty = search the network")},
 	{"jellyfin", "servidor", "", NULL, SET_JELLYFIN, {NULL}, N_("Server"),
-	 N_("home Jellyfin server for watching movies (http://IP:8096), with its usuario (user) and clave (password);\n"
-	   "empty = no Jellyfin")},
+	 N_("Your Jellyfin server for movies (http://IP:8096), with its usuario (user name) and clave (password).\n"
+	   "Leave empty to disable Jellyfin")},
 	{"jellyfin", "usuario", "", NULL, SET_JELLYFIN, {NULL}, N_("User"),
 	 NULL},
 	{"jellyfin", "clave", "", NULL, SET_JELLYFIN, {NULL}, N_("Password"),
 	 NULL},
 	{"jellyfin", "subtitulos", "spa", NULL, SET_JELLYFIN, {"spa", "spa", "por"}, N_("Subtitles"),
-	 N_("subtitles (text, not burned in): languages in order of preference (spa, eng, por...), no = no subtitles;\n"
-	   "during the video, square changes the track")},
+	 N_("Subtitle languages in order of preference (spa, eng, por...), text subtitles only; no = off.\n"
+	   "Press square during playback to switch tracks")},
 	{"igr", "menu", "L1+L2+R1+R2+START+SELECT", NULL, SET_GAMES, {NULL}, N_("In-game menu"),
-	 N_("from a game (NULD's Neutrino): menu opens the menu over the paused game; reiniciar (restart) and\n"
-	   "apagar (power off) act at once. Restart boots the console as when powered on: FMCB starts NULD again if\n"
-	   "its autoboot points to mc?:/BOOT/NULD.ELF (the launcher installs it).\n"
-	   "buttons: L1 L2 R1 R2 L3 R3 START SELECT ARRIBA ABAJO IZQUIERDA DERECHA TRIANGULO CIRCULO X CUADRADO\n"
+	 N_("In-game button combos (NULD's Neutrino): the menu combo pauses the game and opens a menu;\n"
+	   "reiniciar (restart) and apagar (power off) act immediately. Restart reboots the console, and FMCB starts NULD again if\n"
+	   "its autoboot points to mc?:/BOOT/NULD.ELF (NULD sets this up).\n"
+	   "Buttons: L1 L2 R1 R2 L3 R3 START SELECT ARRIBA ABAJO IZQUIERDA DERECHA TRIANGULO CIRCULO X CUADRADO\n"
 	   "(up down left right triangle circle x square), joined with +; empty = off")},
-	{"igr", "reiniciar", "", NULL, SET_GAMES, {NULL}, N_("Restart from a game"),
+	{"igr", "reiniciar", "", NULL, SET_GAMES, {NULL}, N_("In-game restart"),
 	 NULL},
-	{"igr", "apagar", "L1+L2+R1+R2+L3+R3", NULL, SET_GAMES, {NULL}, N_("Power off from a game"),
+	{"igr", "apagar", "L1+L2+R1+R2+L3+R3", NULL, SET_GAMES, {NULL}, N_("In-game power off"),
 	 NULL},
 };
 const int settings_n = sizeof(settings) / sizeof(settings[0]);

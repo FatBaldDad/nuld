@@ -2,6 +2,7 @@
 #include "settings.h"
 #include "config.h"
 #include "games.h"
+#include "ra.h"
 #include "views.h"
 #include "wizard.h"
 #include "launch.h"
@@ -51,8 +52,12 @@ void vmc_file(int i, char *out, int n) // the launcher's path to it
 }
 
 
-static void *vmc_remote(int i, const char *what, int *size) // icon thread: GET /vmc/<card>/<what> from the catalog
+volatile int vmc_busy;
+
+static void *vmc_remote(int i, const char *what, int *size) // GET /vmc/<card>/<what> from the catalog
 {
+	vmc_busy = 1; // set before ra_launching is read: launch either sees it busy or this sees the launch
+	if (ra_launching) return vmc_busy = 0, NULL; // no new socket once a launch takes the network down (#70)
 	char name[40], path[160], *buf = net_res == 0 ? malloc(256 << 10) : NULL, *out = NULL; // network up at boot
 	int body, len;
 	vmc_name(i, name, sizeof(name)); // "VMC/<serial>.bin"
@@ -65,6 +70,7 @@ static void *vmc_remote(int i, const char *what, int *size) // icon thread: GET 
 	if (st == 200 && (out = memalign(64, len + 1))) memcpy(out, buf + body, len), out[len] = 0, *size = len;
 	if ((lf = fopen(LOG_TXT, "a"))) fprintf(lf, "nuld vmc remote: %s -> %d, %d bytes\n", path, st, out ? len : 0), fclose(lf);
 	free(buf);
+	vmc_busy = 0;
 	return out;
 }
 
@@ -139,12 +145,12 @@ int save_info(int i, char *line1, char *line2, int n) // returns the save count;
 			count += (l[k].d[j].AttrFile & MC_ATTR_SUBDIR) && strstr((const char *)l[k].d[j].EntryName, cv[i].serial);
 	const char *v = m == MC_SHARED ? _("SHARED VIRTUAL") : _("PER-GAME VIRTUAL");
 	if (cv[i].kind == K_PS2 && src[(int)cv[i].src].type == SRC_MMCE && m == MC_GAME)
-		snprintf(line1, n, _("MMCE memory card")), snprintf(line2, n, _("SWITCHES TO THE GAME'S ON PLAY"));
+		snprintf(line1, n, _("MMCE memory card")), snprintf(line2, n, _("SWITCHES TO GAME CARD ON PLAY"));
 	else if (vm && on_catalog(i)) // phase 17: its card is on the server, not read here
 		snprintf(line1, n, _("Virtual memory card")), snprintf(line2, n, _("ON THE SERVER"));
 	else if (vm && vmc_n[i] < 0) snprintf(line1, n, _("Virtual memory card")), snprintf(line2, n, _("CREATED ON FIRST PLAY (8 MB)"));
-	else if (!vm && mcn[0] < 0 && mcn[1] < 0) snprintf(line1, n, _("No memory card")), snprintf(line2, n, _("INSERT ONE IN MC1 / MC2"));
-	else if (!count) snprintf(line1, n, _("No saves")), snprintf(line2, n, "%s", vm ? v : _("NONE IN MC1 · MC2"));
+	else if (!vm && mcn[0] < 0 && mcn[1] < 0) snprintf(line1, n, _("No memory card")), snprintf(line2, n, _("INSERT A CARD (MC1/MC2)"));
+	else if (!count) snprintf(line1, n, _("No saves")), snprintf(line2, n, "%s", vm ? v : _("NO CARD IN MC1/MC2"));
 	else {
 		const sceMcStDateTime *bd = NULL;
 		const char *name = newest_save(i, &port);
@@ -312,8 +318,8 @@ void icon_thread(void *arg) // the only libmc user after the boot scan; woken by
 		}
 		int i = icon_want, port;
 		if (i < 0) continue;
-		if (on_catalog(i) && uses_vmc(i)) { // on the server: the loader thread reads it, the network is its alone
-			if (!vmc_state[i] && !vmc_net_ask(i)) vmc_n[i] = 0, vmc_state[i] = 2; // no worker: no icon
+		if (on_catalog(i) && uses_vmc(i) && ra_sema >= 0) { // on the server and the achievements worker is up: it
+			if (!vmc_state[i]) vmc_net_ask(i);                // reads the card over HTTP; no worker: the path below
 			continue;
 		}
 		if (uses_vmc(i) && !vmc_state[i]) vmc_state[i] = 1, vmc_load(i), vmc_state[i] = 2; // phase 14

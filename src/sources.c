@@ -129,32 +129,32 @@ const char *src_init(unsigned mask, const char *ip, const char *ndir, int udpfs_
 {
 	const char *why = NULL;
 	if (mask & 1u << SRC_HDD && !drv_ata())
-		FAIL(SRC_HDD, _("Could not load the hard disk driver"));
+		FAIL(SRC_HDD, _("Couldn't load the hard drive driver"));
 	else if (mask & 1u << SRC_HDD) {
 		if (!add(SRC_HDD, "ata0:", 12)) { // no FAT / exFAT partition: an APA disk with HD Loader games?
 			if (drv_hdd() && mounted("hdd0:", 8) && apa_disk())
 				src[nsrc].type = SRC_HDL, src[nsrc].unit = 0, strcpy(src[nsrc].root, "hdd0:"), nsrc++;
-			else FAIL(SRC_HDD, _("Hard disk not found (exFAT or HD Loader)"));
+			else FAIL(SRC_HDD, _("No hard drive found (exFAT or HD Loader)"));
 		}
 	}
 	// usb0:, not mass0:: with another BDM home (or the HDD above) mass0: is whichever device mounted first
 	if (mask & 1u << SRC_USB && !add(SRC_USB, "usb0:", 20))
-		FAIL(SRC_USB, _("USB drive not found"));
+		FAIL(SRC_USB, _("No USB drive found"));
 	if (mask & 1u << SRC_MX4SIO && src[0].type == SRC_MMCE) // NULD runs from an MMCE: same SIO2 port
-		mask &= ~(1u << SRC_MX4SIO), FAIL(SRC_MX4SIO, _("MX4SIO does not go with NULD on an MMCE"));
+		mask &= ~(1u << SRC_MX4SIO), FAIL(SRC_MX4SIO, _("MX4SIO can't be used with NULD on MMCE"));
 	if (mask & 1u << SRC_MX4SIO && mask & 1u << SRC_MMCE) // both on the SIO2 of slot 2 (nhddl README)
-		mask &= ~(1u << SRC_MMCE), FAIL(SRC_MMCE, _("MX4SIO and MMCE do not go together: using MX4SIO"));
+		mask &= ~(1u << SRC_MMCE), FAIL(SRC_MMCE, _("MX4SIO and MMCE can't be combined: using MX4SIO"));
 	if (mask & 1u << SRC_MX4SIO && (!drv_mx4sio() || !add(SRC_MX4SIO, "mx4sio0:", 12)))
-		FAIL(SRC_MX4SIO, _("MX4SIO card not found"));
+		FAIL(SRC_MX4SIO, _("No MX4SIO card found"));
 	if (mask & 1u << SRC_ILINK && (!drv_ilink() || !add(SRC_ILINK, "ilink0:", 16)))
-		FAIL(SRC_ILINK, _("iLink disk not found"));
+		FAIL(SRC_ILINK, _("No iLink drive found"));
 	// mmceman also when the MMCE is no game source: a MemCard PRO 2 / SD2PSX gets the game ID (#2, as nhddl);
 	// drv_mmce says no while MX4SIO's driver is up (wanted here, or loaded by the home search)
 	int mmce = !(mask & 1u << SRC_MX4SIO) && drv_mmce();
 	if (mask & 1u << SRC_MMCE && mmce) {
 		int any = add(SRC_MMCE, "mmce0:", 4);
 		if (!(any |= add(SRC_MMCE, "mmce1:", 0))) FAIL(SRC_MMCE, _("No MMCE found"));
-	} else if (mask & 1u << SRC_MMCE) FAIL(SRC_MMCE, _("Could not load the MMCE driver"));
+	} else if (mask & 1u << SRC_MMCE) FAIL(SRC_MMCE, _("Couldn't load the MMCE driver"));
 	if (mask & 1u << SRC_UDPFS && !udpfs_mount && nsrc < SRC_MAX) // phase 17: listed from the server's catalog
 		src[nsrc].type = SRC_UDPFS, src[nsrc].unit = 0, strcpy(src[nsrc].root, "udpfs:"), nsrc++;
 	// Neutrino's smap + ministack, shared by udpbd and a mounted udpfs (any udpfs server, as nhddl: #10)
@@ -163,25 +163,25 @@ const char *src_init(unsigned mask, const char *ip, const char *ndir, int udpfs_
 	char arg[24];
 	int n = snprintf(arg, sizeof(arg), "ip=%s", ip) + 1;
 	if (udp && (!strcasecmp(ip, "dhcp") || !*ip)) // ministack has no DHCP (catalog udpfs takes the lease, src_udpfs_ip)
-		fail = _("UDPBD / UDPFS without a catalog need a fixed IP in [red] ip");
+		fail = _("UDPBD and catalog-less UDPFS need a static IP ([red] ip)");
 	else if (udp && (net_busy = 1, // Neutrino's smap owns the adapter from here on
 	                 !net_dev9() || !load_file(ndir, "smap.irx", NULL, 0) || !load_file(ndir, "ministack.irx", arg, n)))
-		fail = _("smap / ministack from neutrino/modules did not load");
+		fail = _("smap/ministack failed to load (neutrino/modules)");
 	for (int t = SRC_UDPBD; fail && t <= SRC_UDPFS; t++)
 		if (udp & 1u << t) FAIL(t, fail);
 	if (fail) return why;
 	static char e[2][96];
 	if (udp & 1u << SRC_UDPBD) {
 		neutrino_ip(ndir, "bsd-udpbd.toml", ip);
-		if (!load_file(ndir, "udpbd.irx", NULL, 0)) FAIL(SRC_UDPBD, _("udpbd.irx from neutrino/modules did not load"));
+		if (!load_file(ndir, "udpbd.irx", NULL, 0)) FAIL(SRC_UDPBD, _("udpbd.irx failed to load (neutrino/modules)"));
 		else if (!add(SRC_UDPBD, "udpbd0:", 24))
-			snprintf(e[0], sizeof(e[0]), _("The UDPBD server did not answer (the PS2 is %s, same network?)"), ip), FAIL(SRC_UDPBD, e[0]);
+			snprintf(e[0], sizeof(e[0]), _("No answer from the UDPBD server (the PS2 is %s, same network?)"), ip), FAIL(SRC_UDPBD, e[0]);
 	}
 	if (udp & 1u << SRC_UDPFS) { // udpfs_ioman looks for the server (broadcast, 5 s) as it starts: "udpfs:"
 		neutrino_ip(ndir, "bsd-udpfs.toml", ip);
-		if (!load_file(ndir, "udpfs_ioman.irx", NULL, 0)) FAIL(SRC_UDPFS, _("udpfs_ioman.irx from neutrino/modules did not load"));
+		if (!load_file(ndir, "udpfs_ioman.irx", NULL, 0)) FAIL(SRC_UDPFS, _("udpfs_ioman.irx failed to load (neutrino/modules)"));
 		else if (!add(SRC_UDPFS, "udpfs:", 8))
-			snprintf(e[1], sizeof(e[1]), _("The UDPFS server did not answer (the PS2 is %s, same network?)"), ip), FAIL(SRC_UDPFS, e[1]);
+			snprintf(e[1], sizeof(e[1]), _("No answer from the UDPFS server (the PS2 is %s, same network?)"), ip), FAIL(SRC_UDPFS, e[1]);
 	}
 	return why;
 }
