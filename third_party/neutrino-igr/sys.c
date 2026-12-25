@@ -22,7 +22,6 @@ SYSCALL(ChangeThreadPriority, 0x29);
 SYSCALL(iChangeThreadPriority, -0x2a);
 SYSCALL(iWakeupThread, -0x34);
 SYSCALL(SuspendThread, 0x37);
-SYSCALL(iSuspendThread, -0x38); // it freezes the interrupted thread too: no wrapper, as in ps2sdk without InitThread()
 SYSCALL(ResumeThread, 0x39);
 SYSCALL(_SetTLBEntry, 0x56);
 SYSCALL(iSifDmaStat, -0x76);

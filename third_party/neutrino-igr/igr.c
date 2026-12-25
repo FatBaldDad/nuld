@@ -164,9 +164,22 @@ static void hold_interrupts(void) // interrupt handler context
             iDisableDmac(dmac_held[i]);
 }
 
-// From the IGR thread, at priority 0, when no game thread is running. Suspending the thread the VBLANK interrupted
-// from the handler (iSuspendThread) left it READY but never scheduled again after ResumeThread (PCSX2: Black's main
-// thread, ResumeThread -1); OPL does that too, but it never resumes
+// Interrupt handler context: the IGR thread runs next. The kernel leaves a thread only for a better priority: a game that
+// hangs in a loop at priority 0 would keep the EE. Lowered and raised again, the game's threads queue behind the IGR's
+static void wake_thread(void)
+{
+    int i, priority;
+    iChangeThreadPriority(IGR_Thread_ID, 0);
+    iWakeupThread(IGR_Thread_ID);
+    for (i = 1; i < 256; i++)
+        if (i != IGR_Thread_ID && (priority = iChangeThreadPriority(i, 127)) >= 0)
+            iChangeThreadPriority(i, priority);
+}
+
+// From the IGR thread, at priority 0, when no game thread is running. The kernel marks the thread it interrupted READY
+// on its way out, also when the handler has just suspended it (iSuspendThread) and taken it off the ready list. The menu
+// could not resume it then (PCSX2: Black's main thread, ResumeThread -1), and the return, which ends it, took it off a
+// second time: another thread of the game could come back onto the list and run in the next program (The Simpsons: Hit & Run)
 static void suspend_threads(void)
 {
     int i;
@@ -279,9 +292,9 @@ static void IGR_Thread(void *arg)
     (void)arg;
     for (;;) { // woken by the interrupt handler: the menu (game paused), or the reboot combo
         SleepThread();
+        suspend_threads();
         if (!menu_open)
             break;
-        suspend_threads();
         int item = MENU_CANCEL;
         if (menu_open == 2)
             Notice_Run(ra_note_id, ra_note_points);
@@ -397,17 +410,12 @@ static int IGR_Intc_Handler(int cause)
                 iDisableIntc(i);
         stop_dma_and_gs();
         iResetEE(0x7E);
-        for (i = 1; i < 256; i++)
-            if (i != IGR_Thread_ID)
-                iSuspendThread(i);
-        iChangeThreadPriority(IGR_Thread_ID, 0);
-        iWakeupThread(IGR_Thread_ID);
+        wake_thread();
     } else if (box_want) { // the menu or a notice, once the GS is idle (2 s at most: then anyway, as before)
         if (Box_Drawable() || ++box_wait > 120) {
             menu_open = box_want, box_want = 0;
             hold_interrupts(); // this handler's VBLANK too: the menu thread reads the pad itself
-            iChangeThreadPriority(IGR_Thread_ID, 0);
-            iWakeupThread(IGR_Thread_ID);
+            wake_thread();
         }
     } else if (RA_OnVblank() && !menu_open) // phase 16b: achievements telemetry, one snapshot a frame
         box_want = 2, box_wait = 0;         // phase 19: an unlock to show
