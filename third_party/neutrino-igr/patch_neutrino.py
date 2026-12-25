@@ -101,6 +101,10 @@ edit("ee/loader/src/main.c",
 #    (DISPFB1 is 0x70, DISPFB2 0x90); the extra registers pass through. Without -gsm, GSM runs capture-only when
 #    the menu is on: SetGsCrt stays hooked, but it forwards every call with the breakpoints off.
 G = "ee/ee_core/src/gsm_api.c"
+edit("ee/mini/include/ee_cop0_defs.h", "#define EE_BPC_BED (1 << 15) // breakpoint exceptions disabled\n",
+     "#define EE_BPC_BED (1 << 15) // breakpoint exceptions disabled\n"
+     "#define EE_BPC_DWB (1 << 2)  // a data write, a data read or an instruction hit a breakpoint\n"
+     "#define EE_BPC_DRB (1 << 1)\n#define EE_BPC_IAB (1 << 0)\n")
 edit("ee/mini/include/gs_privileged.h", "#define GS_REG_DISPLAY1 ",
      "#define GS_REG_DISPFB1  ((vu64 *)0x12000070)\n#define GS_REG_DISPFB2  ((vu64 *)0x12000090)\n#define GS_REG_DISPLAY1 ")
 edit(G, "    u64 last_display1;\n    u64 last_display2;\n};",
