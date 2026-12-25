@@ -96,11 +96,15 @@ edit("ee/loader/src/main.c",
      "    FlushCache(2);\n"
      "    ExecPS2((void *)eh->entry, NULL, ee_core_argc, ee_core_argv);")
 
-# 5. phase 13 (in-game menu): GSM records the game's DISPFB1/2 and PMODE writes, so the menu knows the shown frame.
-#    The breakpoint mask widens from PMODE/SMODE2/DISPLAY1/2 to the whole 0x00-0xF0 block (DISPFB1 is 0x70,
-#    DISPFB2 0x90); the extra registers pass through. Without -gsm, GSM runs capture-only when the menu is on: no
-#    SetGsCrt hook, every value written as is
+# 5. phase 13 (in-game menu): GSM records the game's DISPFB1/2, PMODE, DISPLAY1/2 and SMODE2 writes, so the menu
+#    knows the shown frame. The breakpoint mask widens from PMODE/SMODE2/DISPLAY1/2 to the whole 0x00-0xF0 block
+#    (DISPFB1 is 0x70, DISPFB2 0x90); the extra registers pass through. Without -gsm, GSM runs capture-only when
+#    the menu is on: SetGsCrt stays hooked, but it forwards every call with the breakpoints off.
 G = "ee/ee_core/src/gsm_api.c"
+edit("ee/mini/include/ee_cop0_defs.h", "#define EE_BPC_BED (1 << 15) // breakpoint exceptions disabled\n",
+     "#define EE_BPC_BED (1 << 15) // breakpoint exceptions disabled\n"
+     "#define EE_BPC_DWB (1 << 2)  // a data write, a data read or an instruction hit a breakpoint\n"
+     "#define EE_BPC_DRB (1 << 1)\n#define EE_BPC_IAB (1 << 0)\n")
 edit("ee/mini/include/gs_privileged.h", "#define GS_REG_DISPLAY1 ",
      "#define GS_REG_DISPFB1  ((vu64 *)0x12000070)\n#define GS_REG_DISPFB2  ((vu64 *)0x12000090)\n#define GS_REG_DISPLAY1 ")
 edit(G, "    u64 last_display1;\n    u64 last_display2;\n};",
@@ -151,20 +155,27 @@ edit(G, "        default:\n            BGERROR(COLOR_FUNC_GSM, 3);",
      "                break;\n"
      "            }\n"
      "            BGERROR(COLOR_FUNC_GSM, 3);")
-edit(G, "    // Hook SetGsCrt\n    pstate->org_SetGsCrt = GetSyscallHandler(__NR_SetGsCrt);\n"
-        "    SetSyscall(__NR_SetGsCrt, (void *)(((u32)(hook_SetGsCrt) & ~0xE0000000) | 0x80000000));\n",
-     "    // Hook SetGsCrt (ORBIT: not in capture-only mode)\n"
-     "    if (pstate->GsmVideoMode != EECORE_GSM_VMODE_NONE) {\n"
-     "        pstate->org_SetGsCrt = GetSyscallHandler(__NR_SetGsCrt);\n"
-     "        SetSyscall(__NR_SetGsCrt, (void *)(((u32)(hook_SetGsCrt) & ~0xE0000000) | 0x80000000));\n"
-     "    }\n")
+# The hook is installed in capture-only mode too (upstream does it unconditionally): the game's mode set must
+# reach the BIOS with the breakpoints off, not trap into the handler.
+edit(G, "    // Only NTSC(2) and PAL(3) modes are supported\n"
+        "    if ((pstate->game.mode != 2) && (pstate->game.mode != 3))\n        return;\n",
+     "    // NULD: capture-only is a pass-through with the breakpoints off, not a transform: every mode reaches the\n"
+     "    // BIOS as it came in, including the ones GSM does not handle (an in-game 480p/576p/1080i toggle)\n"
+     "    if (pstate->GsmVideoMode == EECORE_GSM_VMODE_NONE) {\n"
+     "        u32 bpc = _ee_disable_bpc();\n"
+     "        pstate->org_SetGsCrt(interlace, mode, ffmd);\n"
+     "        _ee_enable_bpc(bpc & ~(EE_BPC_DWB | EE_BPC_DRB | EE_BPC_IAB));\n"
+     "        return;\n"
+     "    }\n\n"
+     "    // Only NTSC(2) and PAL(3) modes are supported\n"
+     "    if ((pstate->game.mode != 2) && (pstate->game.mode != 3))\n        return;\n")
 edit(G, "_ee_mtdabm(0x1fffef5f);", "_ee_mtdabm(0x1fffef0f); // ORBIT: was 0x1fffef5f")
 edit(G, "        _ee_mtdabm(0x1fffff5f);\n    }\n}\n",
      "        _ee_mtdabm(0x1fffff0f); // ORBIT: was 0x1fffff5f\n    }\n"
-     "    if (pstate->GsmVideoMode == EECORE_GSM_VMODE_NONE) // ORBIT: no SetGsCrt hook arms it later\n"
+     "    if (pstate->GsmVideoMode == EECORE_GSM_VMODE_NONE) // NULD: the capture-only hook returns before the transform's arming\n"
      "        _ee_enable_bpc(EE_BPC_DWE | EE_BPC_DUE | EE_BPC_DKE);\n}\n")
 edit(G, "    SetSyscall(__NR_SetGsCrt, pstate->org_SetGsCrt);\n}\n",
-     "    if (pstate->org_SetGsCrt != NULL) // ORBIT: not hooked in capture-only mode\n"
+     "    if (pstate->org_SetGsCrt != NULL) // NULD: only if EnableGSM hooked it\n"
      "        SetSyscall(__NR_SetGsCrt, pstate->org_SetGsCrt);\n}\n\n"
      "// ORBIT: the game's latest writes (0 = not seen yet): DISPFB1, DISPFB2, PMODE, DISPLAY1, DISPLAY2, SMODE2\n"
      "void GSM_GetDisplay(u64 out[6])\n{\n"

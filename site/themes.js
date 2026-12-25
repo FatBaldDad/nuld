@@ -176,7 +176,7 @@
       if (cur) rect(x, y + 5, w, 30, ACC); else rect(x, y + 5, w, 30, P.panel), frame(x, y + 5, w, 30, P.borde);
       text(MONO, x + w / 2, y + 12, `<  ${s}  >`, cur ? P.inverso : P.texto, 'center');
     };
-    ['Language', 'Theme', 'Games from', 'Memory card', 'Video', 'Network'].forEach((l, r) => {
+    ['Language', 'Theme', 'Sources', 'Memory card', 'Video', 'Network'].forEach((l, r) => {
       const y = 166 + 46 * r;
       if (r === 1) rect(282, y, 716, 40, P.fila), rect(282, y, 3, 40, ACC);
       text(UI, 298, y + 9, l, r === 1 ? P.texto : P.texto2);

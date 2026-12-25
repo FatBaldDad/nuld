@@ -93,14 +93,14 @@ const char *net_err(int r) // a NET_ERR_* or an HTTP status, in words (#4: the S
 {
 	static char http[16];
 	switch (r) {
-	case NET_ERR_MODULES: return _("network drivers");
+	case NET_ERR_MODULES: return _("driver error");
 	case NET_ERR_LINK: return _("cable not detected");
-	case NET_ERR_DHCP: return _("no DHCP answer");
+	case NET_ERR_DHCP: return _("no DHCP reply");
 	case NET_ERR_DNS: return "DNS";
 	case NET_ERR_CONNECT: return _("connection failed");
 	case NET_ERR_TLS: return "TLS";
 	case NET_ERR_PROTO: return _("bad response");
-	case NET_ERR_BUSY: return _("the adapter belongs to UDPBD");
+	case NET_ERR_BUSY: return _("adapter in use by UDPBD");
 	}
 	return snprintf(http, sizeof(http), "HTTP %d", r), http;
 }
@@ -121,9 +121,9 @@ static int catalog_load(int s, int n)
 	int body, len, max = 256 << 10, got = 0, r = 0;
 	char *buf = malloc(max);
 	if (!buf || (r = net_ready()) < 0)
-		snprintf(detail, sizeof(detail), _("No network (%s): the server's game catalog was not read"), net_err(r)), why = detail;
+		snprintf(detail, sizeof(detail), _("No network (%s), couldn't load the server's game list"), net_err(r)), why = detail;
 	else if ((r = http_get(host, 18290, "/catalog", buf, max - 1, &body, &len)) != 200)
-		snprintf(detail, sizeof(detail), _("The catalog at %s:18290 did not answer (%s): nuld_catalog.py running? (none: empty servidor)"),
+		snprintf(detail, sizeof(detail), _("Catalog at %s:18290 not responding (%s). Is nuld_catalog.py running? (or clear servidor)"),
 		         host, net_err(r)), why = detail;
 	else {
 		char *p = buf + body;
@@ -246,10 +246,10 @@ int status_text(char *b, int max)
 		else if (up) k += snprintf(b + k, max - k, _("%-7s OK, %d games\n"), src_label[t], games);
 		else k += snprintf(b + k, max - k, _("%-7s not found\n"), src_label[t]);
 	}
-	if (k < max && usb && !ps1_home()) k += snprintf(b + k, max - k, _("PS1     need NULD on the USB\n")); // phase 19
+	if (k < max && usb && !ps1_home()) k += snprintf(b + k, max - k, _("PS1     needs NULD on USB\n")); // phase 19
 	const char *ip = set_get(&cfg, "red", "ip");
 	if (k >= max) return max - 1;
-	if (net_busy) k += snprintf(b + k, max - k, _("NETWORK Neutrino's (UDPBD / UDPFS), IP %s\n"), ip);
+	if (net_busy) k += snprintf(b + k, max - k, _("NETWORK used by UDPBD/UDPFS, IP %s\n"), ip);
 	else if (net_res == 1) k += snprintf(b + k, max - k, _("NETWORK not used\n"));
 	else if (net_res < 0) k += snprintf(b + k, max - k, _("NETWORK %s\n"), net_err(net_res));
 	else k += snprintf(b + k, max - k, _("NETWORK %s (%s)\n"), net_ip(), strcasecmp(ip, "dhcp") ? _("fixed") : "DHCP");

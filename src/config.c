@@ -71,7 +71,7 @@ void load_config(void) // loader thread, before the splash sound
 	ra_on = !strcasecmp(set_get(&cfg, "logros", "activos"), "si"); // phase 16
 	crt = !strcasecmp(set_get(&cfg, "video", "pantalla"), "480i");
 	src_want = src_mask(set_get(&cfg, "juegos", "origen")); // phase 14
-	if (!src_want) src_want = 1u << SRC_USB, src_why = _("Unknown game source in config.ini: using USB");
+	if (!src_want) src_want = 1u << SRC_USB, src_why = _("config.ini: unknown game source, using USB");
 	ini_load(&games, GAMES_INI);
 	static ini state;
 	ini_load(&state, STATE_INI);
@@ -88,28 +88,28 @@ const char *const gc_name_l[5] = {N_("Fast reads (0)"), N_("Synchronous reads (2
 static const char *mc_key[MC_N] = {NULL, "juego", "compartida", "fisica"};
 const char *const mc_labels[MC_N] = {N_("Default"), N_("Per-game virtual"), N_("Shared virtual"), N_("Physical (slot 1)")};
 const char *const compat_labels[4] = {N_("Off"), N_("Type 1"), N_("Type 2"), N_("Type 3")};
-const char compat_na[] = N_("Only with 480p/1080i");
+const char compat_na[] = N_("480p/1080i only");
 // What each row does, in the player's terms. Sources: Neutrino's README, ee_core/src/gsm_api.c (field flipping:
 // 1 = FIELD flips at each VSYNC with a forced ACK, as GSM/OPL; 2 = flips on the VSYNC edge; 3 = the GS's own
 // FIELD), cdvdman_emu (FAST_READ: no drive timing; SYNC_READ: sceCdRead waits; DVD_DL: dual-layer info),
 // ee_core main.c (UNHOOK: no GSM, so no 480p/1080i nor menu), config/compat.toml (MODE7 = patch_membo.irx, and
 // the games each mode is listed for there: Neutrino already applies those by itself).
 const char *const opt_help[OPT_ROWS] = {
-	N_("Favourites carry the FAV tag and show in the list's FAV filter."),
-	N_("Default: the one in NULD setup. Native: the game's own mode, as on a CRT. 480p and 1080i: forced, sharper on a "
-	   "modern TV. Black screen or a broken picture? Try another."),
-	N_("Only with 480p or 1080i. If the picture shakes, flickers or shows only half the lines, try Type 1 (the one "
-	   "OPL uses), then 2 and 3."),
-	N_("Per-game virtual: a card file of its own, made on first play. Shared virtual: one card file for all games. "
-	   "Physical: the card in slot 1."),
-	N_("Reads without the real drive's timing. Some games only run well this way from USB (Ratatouille, Spyro); "
-	   "others break. Leave it off unless the game needs it."),
-	N_("Each disc read finishes before the game goes on. Try it if the game freezes while loading."),
-	N_("Takes Neutrino's hooks out while the game runs, for games that freeze with them (the Jak games). It also "
-	   "turns off 480p/1080i and the in-game menu."),
-	N_("Tells the game its disc is dual-layer. Only for the few games that need it (Rock Band 2)."),
-	N_("Adds a safety margin to each IOP memory block, for games that write past their buffers and crash or freeze "
-	   "(Treasure Planet)."),
+	N_("Favorites get a FAV tag and show up under the FAV filter."),
+	N_("Default follows NULD setup. Native is the game's own mode, as on a CRT. 480p and 1080i force a sharper picture "
+	   "on modern TVs. Black screen or bad picture? Try another."),
+	N_("Only for 480p and 1080i. If the picture shakes, flickers or shows only half the lines, try Type 1 (OPL's "
+	   "method), then 2 and 3."),
+	N_("Per-game virtual: each game gets its own card file, created on first play. Shared virtual: one file for all "
+	   "games. Physical: slot 1."),
+	N_("Ignores real drive timing. Some games only run well this way from USB (Ratatouille, Spyro), but others break. "
+	   "Leave it off unless the game needs it."),
+	N_("Waits for each disc read to finish. Try this if the game freezes while loading."),
+	N_("Disables Neutrino's hooks while the game runs, for games that freeze with them (the Jak series). Also disables "
+	   "480p/1080i and the in-game menu."),
+	N_("Tells the game the disc is dual-layer. Only a few games need this (e.g. Rock Band 2)."),
+	N_("Pads each IOP memory block, for games that write past their buffers and then crash or freeze (e.g. Treasure "
+	   "Planet)."),
 };
 
 static int vid_index(const char *s)

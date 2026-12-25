@@ -132,7 +132,7 @@ void update_panel(int row) // the update notice (roadmap v1.4): version, date, s
 	snprintf(a, sizeof(a), "%s%s%s", upd.date, *upd.date ? "  ·  " : "", t);
 	gfx_text(&gfx_font_mono, x + 28, ry, a, LABEL);
 	ry += 40;
-	if (!upd.nnote[l]) gfx_text(&gfx_font_ui, x + 28, ry, _("No notes for this version"), DIM), ry += 30;
+	if (!upd.nnote[l]) gfx_text(&gfx_font_ui, x + 28, ry, _("No release notes"), DIM), ry += 30;
 	for (int k = 0; k < upd.nnote[l]; k++) ry += 30 * note_wrap(upd.note[l][k], x + 28, ry, w - 56, 1) + 8; // a gap between notes
 	ry += 24;
 	for (int r = 0; r < 3; r++, ry += 46) {
@@ -278,7 +278,7 @@ static void ach_panel(int i, int row)
 	panel(x, y, w, h, UI_TROPHY_18, a);
 	gfx_text(&gfx_font_mono, x + w - 24 - gfx_text_width(&gfx_font_mono, b), y + 24, b, ACID);
 	if (!ready) {
-		const char *m = ra_list_for == i && ra_list_st < 0 ? _("Could not read the list: the client's page on nuld must be open to the network") : _("Loading achievements...");
+		const char *m = ra_list_for == i && ra_list_st < 0 ? _("Couldn't load the list: the xeRAbora client must be open to the network") : _("Loading achievements...");
 		gfx_text(&gfx_font_ui, x + (w - gfx_text_width(&gfx_font_ui, m)) / 2, y + h / 2 - 10, m, TEXT2);
 		return;
 	}
@@ -452,15 +452,15 @@ void home(int sel, float s, float k, int toast, int opt, const char *overlay, fl
 	if (dl_state && (dl_state != 3 || dl_fade > 0)) { // cover download status, left side of the toast row
 		char st[80];
 		switch (dl_state) {
-		case 1: snprintf(st, sizeof(st), _("COVERS: CONNECTING TO THE NETWORK")); break;
+		case 1: snprintf(st, sizeof(st), _("COVERS: CONNECTING...")); break;
 		case 2: snprintf(st, sizeof(st), _("COVERS: DOWNLOADING  %d / %d"), dl_done, dl_total); break;
-		case 3: snprintf(st, sizeof(st), _("COVERS: %d NEW OF %d"), dl_got, dl_total); break;
-		case NET_ERR_LINK: snprintf(st, sizeof(st), _("COVERS: NO NETWORK LINK (CABLE?)")); break;
+		case 3: snprintf(st, sizeof(st), _("COVERS: GOT %d OF %d"), dl_got, dl_total); break;
+		case NET_ERR_LINK: snprintf(st, sizeof(st), _("COVERS: NO LINK (CHECK CABLE)")); break;
 		case NET_ERR_DHCP: snprintf(st, sizeof(st), _("COVERS: NO IP ADDRESS (DHCP)")); break;
 		case NET_ERR_DNS: snprintf(st, sizeof(st), _("COVERS: NO DNS (INTERNET?)")); break;
 		case NET_ERR_CONNECT: snprintf(st, sizeof(st), _("COVERS: GITHUB UNREACHABLE")); break;
 		case NET_ERR_TLS: snprintf(st, sizeof(st), _("COVERS: TLS ERROR")); break;
-		case NET_ERR_BUSY: snprintf(st, sizeof(st), _("COVERS: THE GAMES USE THE NETWORK (UDP)")); break;
+		case NET_ERR_BUSY: snprintf(st, sizeof(st), _("COVERS: UNAVAILABLE WITH UDP SOURCES")); break;
 		default: snprintf(st, sizeof(st), _("COVERS: NETWORK ERROR (%d)"), dl_state);
 		}
 		gfx_alpha(dl_state == 3 && dl_fade < 30 ? dl_fade * 0x80 / 30 : 0x80);
