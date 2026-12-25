@@ -145,12 +145,12 @@ int save_info(int i, char *line1, char *line2, int n) // returns the save count;
 			count += (l[k].d[j].AttrFile & MC_ATTR_SUBDIR) && strstr((const char *)l[k].d[j].EntryName, cv[i].serial);
 	const char *v = m == MC_SHARED ? _("SHARED VIRTUAL") : _("PER-GAME VIRTUAL");
 	if (cv[i].kind == K_PS2 && src[(int)cv[i].src].type == SRC_MMCE && m == MC_GAME)
-		snprintf(line1, n, _("MMCE memory card")), snprintf(line2, n, _("SWITCHES TO THE GAME'S ON PLAY"));
+		snprintf(line1, n, _("MMCE memory card")), snprintf(line2, n, _("SWITCHES TO GAME CARD ON PLAY"));
 	else if (vm && on_catalog(i)) // phase 17: its card is on the server, not read here
 		snprintf(line1, n, _("Virtual memory card")), snprintf(line2, n, _("ON THE SERVER"));
 	else if (vm && vmc_n[i] < 0) snprintf(line1, n, _("Virtual memory card")), snprintf(line2, n, _("CREATED ON FIRST PLAY (8 MB)"));
-	else if (!vm && mcn[0] < 0 && mcn[1] < 0) snprintf(line1, n, _("No memory card")), snprintf(line2, n, _("INSERT ONE IN MC1 / MC2"));
-	else if (!count) snprintf(line1, n, _("No saves")), snprintf(line2, n, "%s", vm ? v : _("NONE IN MC1 · MC2"));
+	else if (!vm && mcn[0] < 0 && mcn[1] < 0) snprintf(line1, n, _("No memory card")), snprintf(line2, n, _("INSERT A CARD (MC1/MC2)"));
+	else if (!count) snprintf(line1, n, _("No saves")), snprintf(line2, n, "%s", vm ? v : _("NO CARD IN MC1/MC2"));
 	else {
 		const sceMcStDateTime *bd = NULL;
 		const char *name = newest_save(i, &port);

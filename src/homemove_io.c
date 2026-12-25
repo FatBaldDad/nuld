@@ -211,9 +211,9 @@ static int raw_copy(const char *src, const char *dst, long long size, int count)
 		hlog("%s attempt %d, reopened: crc %08x, %d sectors differ, first at byte %lld: %s", dst, t, rcrc, bad, first,
 		     eq ? "equal, the first read-back was wrong" : rcrc == dcrc ? "same as the first read-back, a bad write" : "a different read again");
 		if (eq) return 1;
-		snprintf(mis[1], sizeof(mis[1]), _("Read again: CRC %08X, %d sectors differ, the first at byte %lld"), rcrc, bad, first);
+		snprintf(mis[1], sizeof(mis[1]), _("Re-read: CRC %08X, %d sectors differ, first at byte %lld"), rcrc, bad, first);
 		fileXioRemove(dst);
-		if (t == 2) return fail(_("Copy differs"), dst);
+		if (t == 2) return fail(_("Bad copy"), dst);
 		if (count) hm_done -= n;
 		hlog("%s: writing it again", dst);
 	}
@@ -269,7 +269,7 @@ int hm_move(int m) // icon thread: the summary in w_sum; 1 when the new home is 
 	droot = hm_root[m];
 	hlog("%s (%s) to %s, running %s", homedev, cur >= 0 ? hm_label[cur] : "?", droot, self_path);
 	if (m == cur) return sum(_("NULD is already on %s"), hm_label[m]), 0;
-	if (!drv(m)) return sum(m == HM_MX4SIO && !mx4sio_up ? _("MX4SIO and MMCE do not go together") : _("Could not load the %s driver"), hm_label[m]), 0;
+	if (!drv(m)) return sum(m == HM_MX4SIO && !mx4sio_up ? _("MX4SIO and MMCE can't be combined") : _("Could not load the %s driver"), hm_label[m]), 0;
 	if (!mounted(droot, 12)) return sum(_("%s not found (FAT32 or exFAT)"), hm_label[m]), 0;
 	if (!buf && !(buf = memalign(64, BUF))) return sum(_("Not enough memory")), 0;
 	// what moves: the tree, then launcher.elf: the running one if it is whole (a memory card too), else the home's
@@ -292,7 +292,7 @@ int hm_move(int m) // icon thread: the summary in w_sum; 1 when the new home is 
 	char left[48] = "";
 	for (unsigned k = 0; k < sizeof(other) / sizeof(other[0]); k++)
 		if (snprintf(rel, sizeof(rel), "%s/%s", droot, other[k]), fsize(rel, NULL) >= 0) strcat(left, " "), strcat(left, other[k]);
-	if (*left) hlog("there already, not touched:%s", left), sum(_("Not NULD's, left as they are on %s:%s"), hm_label[m], left);
+	if (*left) hlog("there already, not touched:%s", left), sum(_("Left untouched (not NULD's): %s:%s"), hm_label[m], left);
 	hm_phase = 2;
 	unsigned long long t0 = cyc();
 	int ok = 1;
@@ -301,15 +301,15 @@ int hm_move(int m) // icon thread: the summary in w_sum; 1 when the new home is 
 	hlog("to %s: %s in %d s, %d copied, %d there %s", droot, ok ? "ok" : "FAILED", MS(cyc() - t0) / 1000, nfile, nskip, err);
 	if (!ok && full) { // nothing left behind: the target as it was
 		undo();
-		return sum(_("Not enough room on %s: %d MB needed"), hm_label[m], need), sum(_("Nothing was left on %s"), hm_label[m]),
-		       sum(_("Stopped. NULD stays on %s as it was"), cur >= 0 ? hm_label[cur] : homedev), 0;
+		return sum(_("Not enough room on %s: %d MB needed"), hm_label[m], need), sum(_("Nothing left on %s"), hm_label[m]),
+		       sum(_("Cancelled. NULD is still on %s"), cur >= 0 ? hm_label[cur] : homedev), 0;
 	}
 	made_clear(); // any other error keeps the checked files: running it again resumes
 	if (!ok) {
 		for (int k = 0; k < 2; k++) if (*mis[k]) sum("%s", mis[k]);
-		return sum("%s", err), sum(_("Stopped. NULD stays on %s as it was"), cur >= 0 ? hm_label[cur] : homedev), 0;
+		return sum("%s", err), sum(_("Cancelled. NULD is still on %s"), cur >= 0 ? hm_label[cur] : homedev), 0;
 	}
-	sum(_("Copied and checked: %d files (%d were there)"), nfile, nskip);
+	sum(_("Verified %d files (%d were already there)"), nfile, nskip);
 	// the memory-card stub runs the new home (NULD.CNF); restart_self too. Back to the old one if no card takes it
 	snprintf(old_path, sizeof(old_path), "%s", self_path), snprintf(old_arg0, sizeof(old_arg0), "%s", self_arg0);
 	hm_arg0(m, arg0, sizeof(arg0));
@@ -318,16 +318,16 @@ int hm_move(int m) // icon thread: the summary in w_sum; 1 when the new home is 
 	hlog("NULD.CNF -> %s: cards %d, written %d", arg0, cards, cnf);
 	if (cards && !cnf) {
 		snprintf(self_path, sizeof(self_path), "%s", old_path), snprintf(self_arg0, sizeof(self_arg0), "%s", old_arg0);
-		return sum(_("ERROR writing BOOT/NULD.CNF: NULD stays on %s"), cur >= 0 ? hm_label[cur] : homedev), 0;
+		return sum(_("BOOT/NULD.CNF write failed, NULD still on %s"), cur >= 0 ? hm_label[cur] : homedev), 0;
 	}
 	if (cnf) for (int p = 0; p < 2; p++) if (cnf & 1 << p) sum("mc%d:/BOOT/NULD.CNF: %s", p, arg0);
-	if (!cards) sum(_("No memory card: start %s yourself"), arg0);
+	if (!cards) sum(_("No memory card: start %s manually"), arg0);
 	// the new home remembers the old copy, to offer deleting it once NULD runs from there
 	const char *orel = !strncmp(old_path, homedev, strlen(homedev)) ? old_path + strlen(homedev) : "";
 	snprintf(rel, sizeof(rel), "%s/%s/" HM_OLD, droot, home_dir);
 	FILE *f = cur >= 0 && hm_old_line(cur, orel, line, sizeof(line)) ? fopen(rel, "wb") : NULL;
 	if (f) fputs(line, f), fclose(f);
-	sum(_("The copy on %s is kept"), cur >= 0 ? hm_label[cur] : homedev);
+	sum(_("Kept the copy on %s"), cur >= 0 ? hm_label[cur] : homedev);
 	return 1;
 }
 
@@ -383,7 +383,7 @@ void hm_old_job(int del) // icon thread: keep the old copy (just forget it) or d
 	char p[300];
 	w_nsum = 0;
 	if (m < 0) return;
-	if (!del) return forget(), sum(_("The copy on %s is kept"), hm_label[m]);
+	if (!del) return forget(), sum(_("Kept the copy on %s"), hm_label[m]);
 	if (!drv(m) || !mounted(hm_root[m], 12)) return sum(_("%s not found (FAT32 or exFAT)"), hm_label[m]);
 	for (int i = 0; hm_tree[i]; i++) { // what a move copies and nothing else (hm_tree: never VMC, POPS, covers, APPS)
 		snprintf(p, sizeof(p), "%s/%s", hm_root[m], i ? hm_tree[i] : "nuld");
@@ -395,6 +395,6 @@ void hm_old_job(int del) // icon thread: keep the old copy (just forget it) or d
 	if (*hm_old_rel) snprintf(p, sizeof(p), "%s%s", hm_root[m], hm_old_rel), ok &= rm_tree(p), hlog("delete %s: %d", p, ok);
 	if (!ok) return sum(_("Some files on %s could not be deleted"), hm_label[m]);
 	forget();
-	sum(_("NULD's copy on %s deleted"), hm_label[m]);
+	sum(_("Deleted NULD from %s"), hm_label[m]);
 	sum(_("Covers, APPS, POPS and VMC/ stay on %s"), hm_label[m]);
 }

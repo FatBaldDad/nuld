@@ -14,11 +14,11 @@
 
 const char *launch_problem(int i) // why X cannot start entry i, or NULL (shown as a toast)
 {
-	if (cv[i].kind == K_PS2 && !neutrino) return _("Neutrino missing: copy it to the neutrino/ folder");
+	if (cv[i].kind == K_PS2 && !neutrino) return _("Neutrino not found: copy it into neutrino/");
 	if (cv[i].kind == K_PS1 && (!exists(POPSTARTER) || !exists("mass0:/POPS/POPS_IOX.PAK")))
-		return _("POPSTARTER.ELF and POPS_IOX.PAK missing in mass0:/POPS/");
+		return _("POPSTARTER.ELF and POPS_IOX.PAK not in mass0:/POPS/");
 	if (cv[i].kind == K_DISC && (cv[i].disc == D_NONE || cv[i].disc == D_READING)) return _("No disc ready");
-	if (cv[i].kind == K_DISC && (cv[i].disc == D_OTHER || !*cv[i].boot)) return _("This disc cannot be started");
+	if (cv[i].kind == K_DISC && (cv[i].disc == D_OTHER || !*cv[i].boot)) return _("Can't boot this disc");
 	return NULL;
 }
 
@@ -77,7 +77,7 @@ void restart_self(void) // the setup wizard saved (#15): start NULD again, as la
 static const char *app_fetch(int i, char *file, int n)
 {
 	for (int t = 0; t < 500 && (dl_state == 1 || dl_state == 2); t++) usleep(20000); // covers stop (ra_launching)
-	if (dl_state == 1 || dl_state == 2) return _("Covers still downloading: try again");
+	if (dl_state == 1 || dl_state == 2) return _("Still downloading covers, try again");
 	int body, len, max = cv[i].size + 4096, st = 0;
 	char *buf = cv[i].size ? malloc(max) : NULL, path[180];
 	if (!buf) return _("Not enough memory to download the app");
@@ -91,7 +91,7 @@ static const char *app_fetch(int i, char *file, int n)
 	printf("app %s: HTTP %d, %d bytes to %s%s\n", cv[i].path, st, st == 200 ? len : 0, file, ok ? "" : " FAILED");
 	if (ok) return NULL;
 	static char why[96];
-	return snprintf(why, sizeof(why), st == 200 ? _("Could not write %s") : _("The server did not send the app (%s)"),
+	return snprintf(why, sizeof(why), st == 200 ? _("Could not write %s") : _("Server didn't send the app (%s)"),
 	                st == 200 ? file : net_err(st)), why;
 }
 
@@ -109,13 +109,13 @@ void launch(int i) // per kind (phase 11): Neutrino, POPStarter, an app ELF, or 
 		gfx_tracking(3);
 		text_c(&gfx_font_mono, 400, how[(int)cv[i].kind], LABEL);
 		if (ra_game_ok(i) && neutrino_ra && ra_state[i] <= RA_SET) // phase 16: X does not wait for the achievements
-			text_c(&gfx_font_mono, 430, ra_state[i] == RA_SET ? _("WITH ACHIEVEMENTS") : _("NO ACHIEVEMENTS: NO ANSWER YET"),
+			text_c(&gfx_font_mono, 430, ra_state[i] == RA_SET ? _("WITH ACHIEVEMENTS") : _("ACHIEVEMENTS OFF: NO REPLY YET"),
 			       ra_state[i] == RA_SET ? ACID : LABEL);
 		gfx_tracking(0);
 		gfx_end();
 		gfx_flip();
 	}
-	if (cv[i].kind == K_PS2 && uses_vmc(i) && !vmc_ready(i)) { launch_err = _("Could not create the virtual memory card"); return; }
+	if (cv[i].kind == K_PS2 && uses_vmc(i) && !vmc_ready(i)) { launch_err = _("Couldn't create the virtual memory card"); return; }
 	// no ISO read nor socket call of the achievements worker left half-way under the IOP reset (phase 16: the game
 	// hung when launched while its hash was being computed); the render thread sleeps so the worker can stop
 	web_stop(); // the web config's server: its sockets closed before the network goes down (v1.5-1)
@@ -206,7 +206,7 @@ void launch(int i) // per kind (phase 11): Neutrino, POPStarter, an app ELF, or 
 	for (int k = 0; k < argc; k++) len += strlen(argv[k]) + 1;
 	if (len > 255) { // the documented limit for Neutrino's arguments (nhddl README "Argument files")
 		printf("launch: %d bytes of arguments\n", len);
-		launch_err = _("ISO name too long for Neutrino: shorten it");
+		launch_err = _("ISO name too long for Neutrino, rename it");
 		return;
 	}
 	// any MMCE (MemCard PRO 2, SD2PSX) switches to the game's card, as nhddl mmceMountVMC (#2); a game from the MMCE

@@ -7,7 +7,7 @@ msgstr ""
 "Language: pt_BR\n"
 
 #: src/config.c
-msgid "Unknown game source in config.ini: using USB"
+msgid "config.ini: unknown game source, using USB"
 msgstr "Origem de jogos desconhecida no config.ini: usando USB"
 
 #: src/config.c
@@ -67,43 +67,43 @@ msgid "Type 3"
 msgstr "Tipo 3"
 
 #: src/config.c
-msgid "Only with 480p/1080i"
+msgid "480p/1080i only"
 msgstr "Só com 480p/1080i"
 
 #: src/config.c
-msgid "Favourites carry the FAV tag and show in the list's FAV filter."
+msgid "Favorites get a FAV tag and show up under the FAV filter."
 msgstr "Os favoritos levam a etiqueta FAV e aparecem no filtro FAV da lista."
 
 #: src/config.c
-msgid "Default: the one in NULD setup. Native: the game's own mode, as on a CRT. 480p and 1080i: forced, sharper on a modern TV. Black screen or a broken picture? Try another."
+msgid "Default follows NULD setup. Native is the game's own mode, as on a CRT. 480p and 1080i force a sharper picture on modern TVs. Black screen or bad picture? Try another."
 msgstr "Padrão: o da configuração do NULD. Nativo: o modo do próprio jogo, como numa CRT. 480p e 1080i: forçados, mais nítidos numa TV moderna. Tela preta ou imagem quebrada? Tente outro."
 
 #: src/config.c
-msgid "Only with 480p or 1080i. If the picture shakes, flickers or shows only half the lines, try Type 1 (the one OPL uses), then 2 and 3."
+msgid "Only for 480p and 1080i. If the picture shakes, flickers or shows only half the lines, try Type 1 (OPL's method), then 2 and 3."
 msgstr "Só com 480p ou 1080i. Se a imagem treme, pisca ou mostra só metade das linhas, tente o Tipo 1 (o que o OPL usa), depois o 2 e o 3."
 
 #: src/config.c
-msgid "Per-game virtual: a card file of its own, made on first play. Shared virtual: one card file for all games. Physical: the card in slot 1."
+msgid "Per-game virtual: each game gets its own card file, created on first play. Shared virtual: one file for all games. Physical: slot 1."
 msgstr "Virtual por jogo: um arquivo de cartão próprio, criado na primeira vez que joga. Virtual compartilhado: um arquivo de cartão para todos os jogos. Físico: o cartão do slot 1."
 
 #: src/config.c
-msgid "Reads without the real drive's timing. Some games only run well this way from USB (Ratatouille, Spyro); others break. Leave it off unless the game needs it."
+msgid "Ignores real drive timing. Some games only run well this way from USB (Ratatouille, Spyro), but others break. Leave it off unless the game needs it."
 msgstr "Lê sem os tempos do leitor real. Alguns jogos só rodam bem assim pelo USB (Ratatouille, Spyro); outros quebram. Deixe em Não, a menos que o jogo precise."
 
 #: src/config.c
-msgid "Each disc read finishes before the game goes on. Try it if the game freezes while loading."
+msgid "Waits for each disc read to finish. Try this if the game freezes while loading."
 msgstr "Cada leitura do disco termina antes de o jogo continuar. Tente se o jogo trava ao carregar."
 
 #: src/config.c
-msgid "Takes Neutrino's hooks out while the game runs, for games that freeze with them (the Jak games). It also turns off 480p/1080i and the in-game menu."
+msgid "Disables Neutrino's hooks while the game runs, for games that freeze with them (the Jak series). Also disables 480p/1080i and the in-game menu."
 msgstr "Tira os ganchos do Neutrino enquanto o jogo roda, para jogos que travam com eles (os Jak). Também desliga 480p/1080i e o menu dentro do jogo."
 
 #: src/config.c
-msgid "Tells the game its disc is dual-layer. Only for the few games that need it (Rock Band 2)."
+msgid "Tells the game the disc is dual-layer. Only a few games need this (e.g. Rock Band 2)."
 msgstr "Diz ao jogo que o disco é de camada dupla. Só para os poucos jogos que precisam (Rock Band 2)."
 
 #: src/config.c
-msgid "Adds a safety margin to each IOP memory block, for games that write past their buffers and crash or freeze (Treasure Planet)."
+msgid "Pads each IOP memory block, for games that write past their buffers and then crash or freeze (e.g. Treasure Planet)."
 msgstr "Adiciona uma margem de segurança a cada bloco de memória do IOP, para jogos que escrevem além dos seus buffers e travam (Treasure Planet)."
 
 #: src/config.c
@@ -127,7 +127,7 @@ msgid "Physical (HD Loader)"
 msgstr "Físico (HD Loader)"
 
 #: src/covers.c
-msgid "[portadas] carpeta = %s is not up: covers stay on the USB"
+msgid "Cover folder %s unavailable, keeping covers on USB"
 msgstr "[portadas] carpeta = %s não está disponível: as capas ficam na USB"
 
 #: src/disc.c src/games.c
@@ -151,7 +151,7 @@ msgid "PS1 disc"
 msgstr "Disco de PS1"
 
 #: src/games.c
-msgid "network drivers"
+msgid "driver error"
 msgstr "drivers de rede"
 
 #: src/games.c
@@ -159,7 +159,7 @@ msgid "cable not detected"
 msgstr "cabo não detectado"
 
 #: src/games.c
-msgid "no DHCP answer"
+msgid "no DHCP reply"
 msgstr "sem resposta DHCP"
 
 #: src/games.c
@@ -171,15 +171,15 @@ msgid "bad response"
 msgstr "resposta inválida"
 
 #: src/games.c
-msgid "the adapter belongs to UDPBD"
+msgid "adapter in use by UDPBD"
 msgstr "o adaptador é do UDPBD"
 
 #: src/games.c
-msgid "No network (%s): the server's game catalog was not read"
+msgid "No network (%s), couldn't load the server's game list"
 msgstr "Sem rede (%s): o catálogo de jogos do servidor não foi lido"
 
 #: src/games.c
-msgid "The catalog at %s:18290 did not answer (%s): nuld_catalog.py running? (none: empty servidor)"
+msgid "Catalog at %s:18290 not responding (%s). Is nuld_catalog.py running? (or clear servidor)"
 msgstr "O catálogo em %s:18290 não respondeu (%s): o nuld_catalog.py está rodando? (sem ele: servidor vazio)"
 
 #: src/games.c
@@ -191,11 +191,11 @@ msgid "%-7s not found\n"
 msgstr "%-7s não encontrado\n"
 
 #: src/games.c
-msgid "PS1     need NULD on the USB\n"
+msgid "PS1     needs NULD on USB\n"
 msgstr "PS1     precisam do NULD na USB\n"
 
 #: src/games.c
-msgid "NETWORK Neutrino's (UDPBD / UDPFS), IP %s\n"
+msgid "NETWORK used by UDPBD/UDPFS, IP %s\n"
 msgstr "REDE    do Neutrino (UDPBD / UDPFS), IP %s\n"
 
 #: src/games.c
@@ -231,7 +231,7 @@ msgid "up to %d.%d MB"
 msgstr "até %d.%d MB"
 
 #: src/home.c
-msgid "No notes for this version"
+msgid "No release notes"
 msgstr "Esta versão não traz notas"
 
 #: src/home.c
@@ -251,7 +251,7 @@ msgid "Video compatibility"
 msgstr "Compatibilidade de vídeo"
 
 #: src/home.c
-msgid "Could not read the list: the client's page on nuld must be open to the network"
+msgid "Couldn't load the list: the xeRAbora client must be open to the network"
 msgstr "Não foi possível ler a lista: a página do cliente no nuld deve estar aberta para a rede"
 
 #: src/home.c
@@ -323,7 +323,7 @@ msgid "VIEW  %s"
 msgstr "VISTA  %s"
 
 #: src/home.c
-msgid "COVERS: CONNECTING TO THE NETWORK"
+msgid "COVERS: CONNECTING..."
 msgstr "CAPAS: CONECTANDO À REDE"
 
 #: src/home.c
@@ -331,11 +331,11 @@ msgid "COVERS: DOWNLOADING  %d / %d"
 msgstr "CAPAS: BAIXANDO  %d / %d"
 
 #: src/home.c
-msgid "COVERS: %d NEW OF %d"
+msgid "COVERS: GOT %d OF %d"
 msgstr "CAPAS: %d NOVAS DE %d"
 
 #: src/home.c
-msgid "COVERS: NO NETWORK LINK (CABLE?)"
+msgid "COVERS: NO LINK (CHECK CABLE)"
 msgstr "CAPAS: SEM LINK DE REDE (CABO?)"
 
 #: src/home.c
@@ -355,7 +355,7 @@ msgid "COVERS: TLS ERROR"
 msgstr "CAPAS: ERRO TLS"
 
 #: src/home.c
-msgid "COVERS: THE GAMES USE THE NETWORK (UDP)"
+msgid "COVERS: UNAVAILABLE WITH UDP SOURCES"
 msgstr "CAPAS: A REDE ESTÁ COM OS JOGOS (UDP)"
 
 #: src/home.c
@@ -383,11 +383,11 @@ msgid "Written %lld B, CRC %08X; read back %lld B, CRC %08X"
 msgstr "Escrito %lld B, CRC %08X; relido %lld B, CRC %08X"
 
 #: src/homemove_io.c
-msgid "Read again: CRC %08X, %d sectors differ, the first at byte %lld"
+msgid "Re-read: CRC %08X, %d sectors differ, first at byte %lld"
 msgstr "Lido de novo: CRC %08X, %d setores diferentes, o primeiro no byte %lld"
 
 #: src/homemove_io.c
-msgid "Copy differs"
+msgid "Bad copy"
 msgstr "A cópia não confere"
 
 #: src/homemove_io.c
@@ -395,7 +395,7 @@ msgid "NULD is already on %s"
 msgstr "O NULD já está em %s"
 
 #: src/homemove_io.c
-msgid "MX4SIO and MMCE do not go together"
+msgid "MX4SIO and MMCE can't be combined"
 msgstr "MX4SIO e MMCE não funcionam juntos"
 
 #: src/homemove_io.c
@@ -419,7 +419,7 @@ msgid "Free space needed on %s: %d MB"
 msgstr "Espaço livre necessário em %s: %d MB"
 
 #: src/homemove_io.c
-msgid "Not NULD's, left as they are on %s:%s"
+msgid "Left untouched (not NULD's): %s:%s"
 msgstr "Não são do NULD, ficam como estão em %s:%s"
 
 #: src/homemove_io.c
@@ -427,27 +427,27 @@ msgid "Not enough room on %s: %d MB needed"
 msgstr "Não cabe em %s: são necessários %d MB"
 
 #: src/homemove_io.c
-msgid "Nothing was left on %s"
+msgid "Nothing left on %s"
 msgstr "Nada ficou em %s"
 
 #: src/homemove_io.c
-msgid "Stopped. NULD stays on %s as it was"
+msgid "Cancelled. NULD is still on %s"
 msgstr "Parado. O NULD continua em %s como estava"
 
 #: src/homemove_io.c
-msgid "Copied and checked: %d files (%d were there)"
+msgid "Verified %d files (%d were already there)"
 msgstr "Copiados e conferidos: %d arquivos (%d já estavam lá)"
 
 #: src/homemove_io.c
-msgid "ERROR writing BOOT/NULD.CNF: NULD stays on %s"
+msgid "BOOT/NULD.CNF write failed, NULD still on %s"
 msgstr "ERRO ao gravar BOOT/NULD.CNF: o NULD continua em %s"
 
 #: src/homemove_io.c
-msgid "No memory card: start %s yourself"
+msgid "No memory card: start %s manually"
 msgstr "Sem memory card: inicie %s você mesmo"
 
 #: src/homemove_io.c
-msgid "The copy on %s is kept"
+msgid "Kept the copy on %s"
 msgstr "A cópia em %s é mantida"
 
 #: src/homemove_io.c
@@ -455,7 +455,7 @@ msgid "Some files on %s could not be deleted"
 msgstr "Alguns arquivos em %s não puderam ser apagados"
 
 #: src/homemove_io.c
-msgid "NULD's copy on %s deleted"
+msgid "Deleted NULD from %s"
 msgstr "Cópia do NULD em %s apagada"
 
 #: src/homemove_io.c
@@ -463,11 +463,11 @@ msgid "Covers, APPS, POPS and VMC/ stay on %s"
 msgstr "Capas, APPS, POPS e VMC/ ficam em %s"
 
 #: src/launch.c
-msgid "Neutrino missing: copy it to the neutrino/ folder"
+msgid "Neutrino not found: copy it into neutrino/"
 msgstr "Falta o Neutrino: copie-o para a pasta neutrino/"
 
 #: src/launch.c
-msgid "POPSTARTER.ELF and POPS_IOX.PAK missing in mass0:/POPS/"
+msgid "POPSTARTER.ELF and POPS_IOX.PAK not in mass0:/POPS/"
 msgstr "Faltam POPSTARTER.ELF e POPS_IOX.PAK em mass0:/POPS/"
 
 #: src/launch.c
@@ -475,7 +475,7 @@ msgid "No disc ready"
 msgstr "Nenhum disco pronto"
 
 #: src/launch.c
-msgid "This disc cannot be started"
+msgid "Can't boot this disc"
 msgstr "Este disco não pode ser iniciado"
 
 #: src/launch.c
@@ -483,7 +483,7 @@ msgid "CREATING VIRTUAL MEMORY CARD (8 MB)"
 msgstr "CRIANDO MEMORY CARD VIRTUAL (8 MB)"
 
 #: src/launch.c
-msgid "Covers still downloading: try again"
+msgid "Still downloading covers, try again"
 msgstr "Ainda baixando capas: tente de novo"
 
 #: src/launch.c
@@ -495,7 +495,7 @@ msgid "Could not write %s"
 msgstr "Não foi possível gravar %s"
 
 #: src/launch.c
-msgid "The server did not send the app (%s)"
+msgid "Server didn't send the app (%s)"
 msgstr "O servidor não enviou o aplicativo (%s)"
 
 #: src/launch.c
@@ -519,19 +519,19 @@ msgid "WITH ACHIEVEMENTS"
 msgstr "COM CONQUISTAS"
 
 #: src/launch.c
-msgid "NO ACHIEVEMENTS: NO ANSWER YET"
+msgid "ACHIEVEMENTS OFF: NO REPLY YET"
 msgstr "SEM CONQUISTAS: AINDA SEM RESPOSTA"
 
 #: src/launch.c
-msgid "Could not create the virtual memory card"
+msgid "Couldn't create the virtual memory card"
 msgstr "Não foi possível criar o memory card virtual"
 
 #: src/launch.c
-msgid "ISO name too long for Neutrino: shorten it"
+msgid "ISO name too long for Neutrino, rename it"
 msgstr "Nome do ISO longo demais para o Neutrino: encurte-o"
 
 #: src/launcher.c
-msgid "No nuld/ folder on USB, MX4SIO, iLink or HDD: retrying"
+msgid "nuld/ not found on USB, MX4SIO, iLink or HDD, retrying"
 msgstr "Sem pasta nuld/ na USB, MX4SIO, iLink ou HD: tentando de novo"
 
 #: src/launcher.c
@@ -555,11 +555,11 @@ msgid "  NO USB"
 msgstr "  SEM USB"
 
 #: src/launcher.c
-msgid "Boot stub installed on the memory card: BOOT/NULD.ELF"
+msgid "Installed BOOT/NULD.ELF on the memory card"
 msgstr "Inicializador instalado no memory card: BOOT/NULD.ELF"
 
 #: src/launcher.c
-msgid "NULD %s available: START to see what's new"
+msgid "NULD %s is out: press START for details"
 msgstr "NULD %s disponível: START para ver as novidades"
 
 #: src/launcher.c
@@ -571,7 +571,7 @@ msgid "Achievements: no server"
 msgstr "Conquistas: sem servidor"
 
 #: src/launcher.c
-msgid "Not reminded of this version"
+msgid "Won't remind you again"
 msgstr "Esta versão não será mais avisada"
 
 #: src/launcher.c
@@ -579,11 +579,11 @@ msgid "Setup saved"
 msgstr "Configuração salva"
 
 #: src/launcher.c
-msgid "Could not save the options to the USB"
+msgid "Couldn't save options to USB"
 msgstr "Não foi possível salvar as opções na USB"
 
 #: src/launcher.c
-msgid "Could not start"
+msgid "Couldn't start"
 msgstr "Não foi possível iniciar"
 
 #: src/launcher.c
@@ -615,7 +615,7 @@ msgid "MMCE memory card"
 msgstr "Memory card do MMCE"
 
 #: src/saves.c
-msgid "SWITCHES TO THE GAME'S ON PLAY"
+msgid "SWITCHES TO GAME CARD ON PLAY"
 msgstr "MUDA PARA A DO JOGO AO JOGAR"
 
 #: src/saves.c
@@ -631,7 +631,7 @@ msgid "No memory card"
 msgstr "Sem memory card"
 
 #: src/saves.c
-msgid "INSERT ONE IN MC1 / MC2"
+msgid "INSERT A CARD (MC1/MC2)"
 msgstr "INSIRA UM NO MC1 / MC2"
 
 #: src/saves.c
@@ -639,7 +639,7 @@ msgid "No saves"
 msgstr "Sem saves"
 
 #: src/saves.c
-msgid "NONE IN MC1 · MC2"
+msgid "NO CARD IN MC1/MC2"
 msgstr "NENHUM NO MC1 · MC2"
 
 #: src/saves.c
@@ -659,7 +659,7 @@ msgid "%s: writing..."
 msgstr "%s: gravando..."
 
 #: src/selfupd.c
-msgid "downloaded and checked"
+msgid "download verified"
 msgstr "baixado e verificado"
 
 #: src/selfupd.c
@@ -667,7 +667,7 @@ msgid "download ERROR"
 msgstr "ERRO no download"
 
 #: src/selfupd.c
-msgid "ERROR: does not match"
+msgid "ERROR: verify failed"
 msgstr "ERRO: não confere"
 
 #: src/selfupd.c
@@ -687,7 +687,7 @@ msgid "Language"
 msgstr "Idioma"
 
 #: src/settings.c
-msgid "language of the interface and of these comments: es = Spanish (español), en = English, pt = Portuguese (português)"
+msgid "Menu language (also used for the config.ini comments): es = Spanish, en = English, pt = Portuguese"
 msgstr "idioma da interface e destes comentários: es = espanhol (español), en = inglês (english), pt = português"
 
 #: src/settings.c
@@ -695,15 +695,15 @@ msgid "Theme"
 msgstr "Tema"
 
 #: src/settings.c
-msgid "tema (theme): torres (prisms of light in a blue night), nuld (black and acid green, v1.2's), cristal, aurora,\nliquid, onda, orbit, techstep, wireframe, neuro, fosforo, papel. Also chosen in the setup panel (START);\nor the name of a folder in nuld/themes (a theme somebody made: docs/themes.md)"
+msgid "Menu theme: torres (light prisms on a blue night), nuld (black and acid green, from v1.2), cristal, aurora,\nliquid, onda, orbit, techstep, wireframe, neuro, fosforo, papel, or a custom theme folder in nuld/themes\n(see docs/themes.md)"
 msgstr "tema: torres (prismas de luz numa noite azul), nuld (preto e verde ácido, o da v1.2), cristal, aurora, liquid,\nonda, orbit, techstep, wireframe, neuro, fosforo, papel. Também se escolhe na configuração (START);\nou o nome de uma pasta de nuld/themes (um tema feito por alguém: docs/themes.md)"
 
 #: src/settings.c
-msgid "Games from"
+msgid "Sources"
 msgstr "Jogos de"
 
 #: src/settings.c
-msgid "where to look for PS2 games (DVD and CD folders), comma-separated: usb, hdd, mx4sio, ilink, mmce,\nudpbd, udpfs. hdd = internal exFAT disk, or APA with HD Loader partitions. udpbd uses the fixed IP of [red];\nudpfs, the server below. mx4sio and mmce do not go together. Settings, Neutrino, POPS and APPS stay\non the USB (covers: [portadas] carpeta)."
+msgid "Where NULD looks for PS2 games (DVD and CD folders). Separate with commas: usb, hdd, mx4sio, ilink,\nmmce, udpbd, udpfs. hdd = internal exFAT drive or HD Loader partitions. udpbd needs a static IP\n(NETWORK tab); udpfs uses the game server. MX4SIO and MMCE can't be used together. Settings,\nNeutrino, POPS and APPS always stay on the USB drive."
 msgstr "onde procurar jogos de PS2 (pastas DVD e CD), separados por vírgulas: usb, hdd, mx4sio, ilink, mmce,\nudpbd, udpfs. hdd = disco interno exFAT, ou APA com partições do HD Loader. udpbd usa o IP fixo de [red];\nudpfs, o servidor abaixo. mx4sio e mmce não funcionam juntos. Configuração, Neutrino, POPS e APPS\nficam na USB (as capas: [portadas] carpeta)."
 
 #: src/settings.c
@@ -711,7 +711,7 @@ msgid "Game server"
 msgstr "Servidor de jogos"
 
 #: src/settings.c
-msgid "udpfs: IP of the game server running nuld_catalog (lists the games; covers and achievements keep working).\nEmpty = any udpfs server on the network (Server2PS2...), with the fixed IP of [red], no online covers/achievements"
+msgid "IP of the UDPFS game server running nuld_catalog, which provides the game list, covers and\nachievements. Leave empty to use any UDPFS server (needs a static IP under NETWORK; no online\ncovers or achievements)"
 msgstr "udpfs: IP do servidor de jogos com nuld_catalog (dá a lista; capas e conquistas continuam). Vazio = qualquer\nservidor udpfs da rede (Server2PS2...), com o IP fixo de [red], sem capas nem conquistas pela rede"
 
 #: src/settings.c
@@ -719,7 +719,7 @@ msgid "PS2 logo"
 msgstr "Logo do PS2"
 
 #: src/settings.c
-msgid "si = the PlayStation 2 logo before each game, as with a disc (a few seconds more). A game from another\nregion than the console (PAL on NTSC or the reverse) may not start this way: keep it at no"
+msgid "si = show the PS2 logo before each game, like a real disc (adds a few seconds). Games from another\nregion (PAL on NTSC or vice versa) may not boot this way, so keep it at no for those"
 msgstr "si = o logo do PlayStation 2 antes de cada jogo, como com um disco (alguns segundos a mais). Um jogo de outra\nregião que o console (PAL em NTSC ou o contrário) pode não iniciar assim: deixe em no"
 
 #: src/settings.c
@@ -727,23 +727,23 @@ msgid "Memory card"
 msgstr "Memory card"
 
 #: src/settings.c
-msgid "memory card for PS2 games: juego = a virtual card per game (VMC/<serial>.bin on the same\ndevice, created on first play), compartida = one virtual card for all (VMC/NULD.bin), fisica = the one in slot 1.\nEach game can change it with triangle. HD Loader only allows the physical one; an MMCE switches to the game's."
+msgid "Memory card for PS2 games. Per-game virtual (juego): one card file per game,\nVMC/<serial>.bin on the game's drive, created on first play. Shared virtual (compartida): one card\nfile for all games (VMC/NULD.bin). Physical (fisica): the card in slot 1. Change it per game with triangle.\nHD Loader games always use the real card; an MMCE switches to the game's own card."
 msgstr "memory card dos jogos de PS2: juego = um virtual por jogo (VMC/<serial>.bin no mesmo\ndispositivo, criado ao jogar), compartida = um virtual para todos (VMC/NULD.bin), fisica = o do slot 1.\nCada jogo pode mudar com triângulo. O HD Loader só aceita o físico; um MMCE muda sozinho para o do jogo."
 
 #: src/settings.c
-msgid "Games' video"
+msgid "Game video"
 msgstr "Vídeo dos jogos"
 
 #: src/settings.c
-msgid "video mode of the games: nativo, 480p or 1080i (each game can change it with triangle)"
+msgid "Game video mode: native (nativo), 480p or 1080i. Change it per game with triangle."
 msgstr "modo de vídeo dos jogos: nativo, 480p ou 1080i (cada jogo pode mudar com triângulo)"
 
 #: src/settings.c
-msgid "Menu screen"
+msgid "Menu video"
 msgstr "Tela do menu"
 
 #: src/settings.c
-msgid "menu screen: 720p, or 480i for a CRT TV (with 480i the games run native, except the ones you change\nwith triangle). L2+R2 together switches it and saves it here, in case nothing shows"
+msgid "Menu resolution: 720p, or 480i for CRT TVs (with 480i, games run in native mode unless changed\nwith triangle). Blank screen? Press L2+R2 together to switch and save"
 msgstr "tela do menu: 720p, ou 480i para uma TV CRT (com 480i os jogos rodam em nativo, exceto os que você mudar\ncom triângulo). L2+R2 juntos trocam e salvam aqui, caso não apareça nada"
 
 #: src/settings.c
@@ -751,7 +751,7 @@ msgid "Volume"
 msgstr "Volume"
 
 #: src/settings.c
-msgid "volume of the menu sounds, 0-100"
+msgid "Menu sound volume (0-100)"
 msgstr "volume dos sons do menu, 0-100"
 
 #: src/settings.c
@@ -759,7 +759,7 @@ msgid "IP address"
 msgstr "Endereço IP"
 
 #: src/settings.c
-msgid "ip = dhcp, or a fixed IP with its mascara (netmask), puerta (gateway) and dns; dns also works with dhcp (e.g. 1.1.1.1)"
+msgid "dhcp, or a static IP with its mascara (netmask), puerta (gateway) and dns. dns also works with dhcp (e.g. 1.1.1.1)"
 msgstr "ip = dhcp, ou um IP fixo com sua mascara (máscara), puerta (gateway) e dns; dns também vale com dhcp (ex. 1.1.1.1)"
 
 #: src/settings.c
@@ -775,15 +775,15 @@ msgid "Download covers"
 msgstr "Baixar capas"
 
 #: src/settings.c
-msgid "si = download the missing covers from the internet (github xlenore/ps2-covers), with the cable in"
+msgid "si = download missing covers from the internet (github xlenore/ps2-covers). Needs the network cable"
 msgstr "si = baixar da internet (github xlenore/ps2-covers) as capas que faltam, com o cabo de rede conectado"
 
 #: src/settings.c
-msgid "Covers on"
+msgid "Covers in"
 msgstr "Capas em"
 
 #: src/settings.c
-msgid "where to keep them: usb, or a source of [juegos] origen with a disk of its own (hdd, mx4sio, ilink, mmce,\nudpbd; on the internal disk they load faster). If it is not there, on the USB. The ones you have are not\nmoved: copy the covers folder over, or they are made again"
+msgid "Where to store covers: usb, or a game source with its own drive (hdd, mx4sio, ilink, mmce, udpbd;\nthey load faster from an internal drive). Falls back to USB if unavailable. Existing covers aren't\nmoved: copy the covers folder yourself, or they'll be downloaded again"
 msgstr "onde guardá-las: usb, ou uma fonte de [juegos] origen com disco próprio (hdd, mx4sio, ilink, mmce, udpbd;\nno disco interno carregam mais rápido). Se não estiver, na USB. As que já existem não são movidas: copie a\npasta covers, ou elas são feitas de novo"
 
 #: src/settings.c
@@ -791,7 +791,7 @@ msgid "Check for updates"
 msgstr "Procurar atualizações"
 
 #: src/settings.c
-msgid "si = at boot, with the network cable in, check for a new NULD version (installed with START)"
+msgid "si = check for a new NULD version at boot (needs the network cable). Press START to install it"
 msgstr "si = ao iniciar, com o cabo de rede, ver se há uma versão nova do NULD (instala-se com START)"
 
 #: src/settings.c
@@ -799,11 +799,11 @@ msgid "Skipped version"
 msgstr "Versão ignorada"
 
 #: src/settings.c
-msgid "a version not to be told about (set by \"Don't remind me of this version\"); empty = tell about every one"
+msgid "Version you won't be reminded about (set by \"Don't remind me of this version\"); empty = remind me of every version"
 msgstr "uma versão da qual não avisar (definida por \"Não avisar desta versão\"); vazio = avisar de todas"
 
 #: src/settings.c
-msgid "RetroAchievements: si = ask the home xeRAbora client whether the game has achievements (with the\nnetwork cable in), no = no achievements at all"
+msgid "si = ask the xeRAbora client on your network whether a game has RetroAchievements (needs the\nnetwork cable). no = no achievements"
 msgstr "RetroAchievements: si = perguntar ao cliente xeRAbora da casa se o jogo tem conquistas (com o cabo\nde rede conectado), no = sem conquistas"
 
 #: src/settings.c
@@ -811,7 +811,7 @@ msgid "Achievements client"
 msgstr "Cliente de conquistas"
 
 #: src/settings.c
-msgid "IP of the client; empty = look for it on the network"
+msgid "xeRAbora client IP; empty = search the network"
 msgstr "IP do cliente; vazio = procurá-lo na rede"
 
 #: src/settings.c
@@ -819,7 +819,7 @@ msgid "Server"
 msgstr "Servidor"
 
 #: src/settings.c
-msgid "home Jellyfin server for watching movies (http://IP:8096), with its usuario (user) and clave (password);\nempty = no Jellyfin"
+msgid "Your Jellyfin server for movies (http://IP:8096), with its usuario (user name) and clave (password).\nLeave empty to disable Jellyfin"
 msgstr "servidor Jellyfin da casa para ver filmes (http://IP:8096), com seu usuario (usuário) e clave (senha);\nvazio = sem Jellyfin"
 
 #: src/settings.c
@@ -835,7 +835,7 @@ msgid "Subtitles"
 msgstr "Legendas"
 
 #: src/settings.c
-msgid "subtitles (text, not burned in): languages in order of preference (spa, eng, por...), no = no subtitles;\nduring the video, square changes the track"
+msgid "Subtitle languages in order of preference (spa, eng, por...), text subtitles only; no = off.\nPress square during playback to switch tracks"
 msgstr "legendas (texto, não gravadas no vídeo): idiomas em ordem de preferência (por, spa, eng...), no = sem legendas;\ndurante o vídeo, quadrado troca a faixa"
 
 #: src/settings.c
@@ -843,15 +843,15 @@ msgid "In-game menu"
 msgstr "Menu no jogo"
 
 #: src/settings.c
-msgid "from a game (NULD's Neutrino): menu opens the menu over the paused game; reiniciar (restart) and\napagar (power off) act at once. Restart boots the console as when powered on: FMCB starts NULD again if\nits autoboot points to mc?:/BOOT/NULD.ELF (the launcher installs it).\nbuttons: L1 L2 R1 R2 L3 R3 START SELECT ARRIBA ABAJO IZQUIERDA DERECHA TRIANGULO CIRCULO X CUADRADO\n(up down left right triangle circle x square), joined with +; empty = off"
+msgid "In-game button combos (NULD's Neutrino): the menu combo pauses the game and opens a menu;\nreiniciar (restart) and apagar (power off) act immediately. Restart reboots the console, and FMCB starts NULD again if\nits autoboot points to mc?:/BOOT/NULD.ELF (NULD sets this up).\nButtons: L1 L2 R1 R2 L3 R3 START SELECT ARRIBA ABAJO IZQUIERDA DERECHA TRIANGULO CIRCULO X CUADRADO\n(up down left right triangle circle x square), joined with +; empty = off"
 msgstr "de dentro de um jogo (Neutrino do NULD): menu abre o menu sobre o jogo pausado; reiniciar e apagar\n(desligar) agem na hora. Reiniciar inicia o console como ao ligá-lo: o FMCB abre o NULD de novo se a sua\ninicialização automática aponta para mc?:/BOOT/NULD.ELF (o launcher a instala).\nbotões: L1 L2 R1 R2 L3 R3 START SELECT ARRIBA ABAJO IZQUIERDA DERECHA TRIANGULO CIRCULO X CUADRADO\n(cima baixo esquerda direita triângulo círculo x quadrado), unidos com +; vazio = desativado"
 
 #: src/settings.c
-msgid "Restart from a game"
+msgid "In-game restart"
 msgstr "Reiniciar do jogo"
 
 #: src/settings.c
-msgid "Power off from a game"
+msgid "In-game power off"
 msgstr "Desligar do jogo"
 
 #: src/settings.c
@@ -859,31 +859,31 @@ msgid "configuration, read at boot"
 msgstr "configuração, lida ao iniciar"
 
 #: src/sources.c
-msgid "Could not load the hard disk driver"
+msgid "Couldn't load the hard drive driver"
 msgstr "Não foi possível carregar o driver do disco rígido"
 
 #: src/sources.c
-msgid "Hard disk not found (exFAT or HD Loader)"
+msgid "No hard drive found (exFAT or HD Loader)"
 msgstr "Disco rígido não encontrado (exFAT ou HD Loader)"
 
 #: src/sources.c
-msgid "USB drive not found"
+msgid "No USB drive found"
 msgstr "USB não encontrada"
 
 #: src/sources.c
-msgid "MX4SIO does not go with NULD on an MMCE"
+msgid "MX4SIO can't be used with NULD on MMCE"
 msgstr "MX4SIO não funciona com o NULD num MMCE"
 
 #: src/sources.c
-msgid "MX4SIO and MMCE do not go together: using MX4SIO"
+msgid "MX4SIO and MMCE can't be combined: using MX4SIO"
 msgstr "MX4SIO e MMCE não funcionam juntos: usando MX4SIO"
 
 #: src/sources.c
-msgid "MX4SIO card not found"
+msgid "No MX4SIO card found"
 msgstr "Cartão do MX4SIO não encontrado"
 
 #: src/sources.c
-msgid "iLink disk not found"
+msgid "No iLink drive found"
 msgstr "Disco iLink não encontrado"
 
 #: src/sources.c
@@ -891,31 +891,31 @@ msgid "No MMCE found"
 msgstr "Nenhum MMCE encontrado"
 
 #: src/sources.c
-msgid "Could not load the MMCE driver"
+msgid "Couldn't load the MMCE driver"
 msgstr "Não foi possível carregar o driver do MMCE"
 
 #: src/sources.c
-msgid "UDPBD / UDPFS without a catalog need a fixed IP in [red] ip"
+msgid "UDPBD and catalog-less UDPFS need a static IP ([red] ip)"
 msgstr "UDPBD / UDPFS sem catálogo precisam de um IP fixo em [red] ip"
 
 #: src/sources.c
-msgid "smap / ministack from neutrino/modules did not load"
+msgid "smap/ministack failed to load (neutrino/modules)"
 msgstr "smap / ministack de neutrino/modules não carregaram"
 
 #: src/sources.c
-msgid "udpbd.irx from neutrino/modules did not load"
+msgid "udpbd.irx failed to load (neutrino/modules)"
 msgstr "udpbd.irx de neutrino/modules não carregou"
 
 #: src/sources.c
-msgid "The UDPBD server did not answer (the PS2 is %s, same network?)"
+msgid "No answer from the UDPBD server (the PS2 is %s, same network?)"
 msgstr "O servidor UDPBD não respondeu (o PS2 é %s, mesma rede?)"
 
 #: src/sources.c
-msgid "udpfs_ioman.irx from neutrino/modules did not load"
+msgid "udpfs_ioman.irx failed to load (neutrino/modules)"
 msgstr "udpfs_ioman.irx de neutrino/modules não carregou"
 
 #: src/sources.c
-msgid "The UDPFS server did not answer (the PS2 is %s, same network?)"
+msgid "No answer from the UDPFS server (the PS2 is %s, same network?)"
 msgstr "O servidor UDPFS não respondeu (o PS2 é %s, mesma rede?)"
 
 #: src/views.c
@@ -971,11 +971,11 @@ msgid "Cross"
 msgstr "X"
 
 #: src/wizard.c
-msgid "where NULD lives (launcher.elf, nuld/). Choose another medium and press X: NULD itself (launcher.elf,\nits settings in nuld/ and neutrino/) is copied there and checked, BOOT/NULD.CNF on the memory card points\nto it and NULD starts again from there. Nothing is deleted. Covers ([portadas] carpeta), APPS, POPS and the\ngames' saves (VMC/, next to each game) stay where they are"
+msgid "Where NULD is installed (launcher.elf, nuld/). Choose a drive and press X: NULD (launcher.elf, its\nsettings in nuld/ and neutrino/) is copied there and verified, the memory card's BOOT/NULD.CNF is\nupdated to point to it, and NULD restarts from there. Nothing is deleted. Covers ([portadas] carpeta),\nAPPS, POPS and game saves (VMC/, next to each game) stay where they are"
 msgstr "onde o NULD fica (launcher.elf, nuld/). Escolha outra mídia e aperte X: o próprio NULD (launcher.elf,\nsuas configurações em nuld/ e neutrino/) é copiado para lá e conferido, o BOOT/NULD.CNF do memory card\npassa a apontar para lá e o NULD reinicia de lá. Nada é apagado. As capas ([portadas] carpeta), APPS, POPS e\nos saves dos jogos (VMC/, junto a cada jogo) ficam onde estão"
 
 #: src/wizard.c
-msgid "NULD now runs from here and its old copy is still there. Keep it, or choose Delete and press X\ntwice: launcher.elf, nuld/ and neutrino/ go; covers/, APPS/, POPS/ and VMC/ stay"
+msgid "NULD now runs from here; the old copy is still there. Keep it, or choose Delete and press X\ntwice to remove launcher.elf, nuld/, neutrino/ (covers/, APPS/, POPS/, VMC/ stay)"
 msgstr "O NULD agora roda daqui e a cópia antiga continua lá. Mantenha-a, ou escolha Apagar e aperte X\nduas vezes: saem launcher.elf, nuld/ e neutrino/; covers/, APPS/, POPS/ e VMC/ ficam"
 
 #: src/wizard.c
@@ -1015,7 +1015,7 @@ msgid "Button %s"
 msgstr "Botão %s"
 
 #: src/wizard.c
-msgid "Item in FMCB's menu"
+msgid "FMCB menu entry"
 msgstr "Item no menu do FMCB"
 
 #: src/wizard.c
@@ -1023,7 +1023,7 @@ msgid "Update NULD to %s"
 msgstr "Atualizar NULD para %s"
 
 #: src/wizard.c
-msgid "%s - X: copy NULD there"
+msgid "%s - X: install here"
 msgstr "%s - X: copiar o NULD para lá"
 
 #: src/wizard.c
@@ -1047,7 +1047,7 @@ msgid "Starting..."
 msgstr "Iniciando..."
 
 #: src/wizard.c
-msgid "Scan the code, or open the address in a browser on the same network. It works while this tab is open; every change is saved at once."
+msgid "Scan the code or open the address in a browser on the same network. Works while this tab is open; changes are saved instantly."
 msgstr "Escaneie o código, ou abra o endereço num navegador da mesma rede. Funciona enquanto esta aba está aberta; cada mudança é salva na hora."
 
 #: src/wizard.c
@@ -1087,7 +1087,7 @@ msgid "Old copy on %s"
 msgstr "Cópia antiga em %s"
 
 #: src/wizard.c
-msgid "Boot stub on"
+msgid "Card boot on"
 msgstr "Inicializador em"
 
 #: src/wizard.c
@@ -1099,5 +1099,5 @@ msgid "Version"
 msgstr "Versão"
 
 #: src/wizard.c
-msgid "That button now runs: %s"
+msgid "Button now starts: %s"
 msgstr "Agora esse botão abre: %s"
