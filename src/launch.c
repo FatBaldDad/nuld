@@ -65,8 +65,8 @@ void restart_self(void) // the setup wizard saved (#15): start NULD again, as la
 	char *argv[2] = {self_path, self_arg0}; // phase 19: an APA home's pfs0: is unmounted by the IOP reset
 	web_stop(); // the web config's server: its sockets closed before the network goes down (v1.5-1)
 	ra_launching = 1, ra_abort = 1;
-	for (int t = 0; t < 150 && ra_busy; t++) usleep(10000);
-	if (!ra_busy && dl_state != 1 && dl_state != 2) net_down();
+	for (int t = 0; t < 150 && (ra_busy || vmc_busy); t++) usleep(10000);
+	if (!ra_busy && !vmc_busy && dl_state != 1 && dl_state != 2) net_down();
 	if (disc_tid >= 0) TerminateThread(disc_tid);
 	gfx_shutdown();
 	run_loader(2, argv);
@@ -120,7 +120,7 @@ void launch(int i) // per kind (phase 11): Neutrino, POPStarter, an app ELF, or 
 	// hung when launched while its hash was being computed); the render thread sleeps so the worker can stop
 	web_stop(); // the web config's server: its sockets closed before the network goes down (v1.5-1)
 	ra_launching = 1, ra_abort = 1;
-	for (int t = 0; t < 150 && ra_busy; t++) usleep(10000);
+	for (int t = 0; t < 150 && (ra_busy || vmc_busy); t++) usleep(10000);
 	// phase 16b: the watch list and the agent's config, while the network is still up (the worker takes no new work)
 	static char ra_arg[72];
 	int ra = 0;
@@ -128,7 +128,7 @@ void launch(int i) // per kind (phase 11): Neutrino, POPStarter, an app ELF, or 
 		ra_abort = 0, ra = ra_prepare(i, ra_arg, sizeof(ra_arg)), ra_abort = 1;
 	static char file[200], arg0[200];
 	if (cv[i].kind == K_APP && on_catalog(i) && (launch_err = app_fetch(i, file, sizeof(file)))) return;
-	if (!ra_busy && dl_state != 1 && dl_state != 2) net_down(); // ponytail: a cover download in flight keeps it up
+	if (!ra_busy && !vmc_busy && dl_state != 1 && dl_state != 2) net_down(); // ponytail: a cover download in flight keeps it up
 	// no libcdvd call of the disc thread left half-way under the next program (Neutrino's branch: after its checks)
 	if (cv[i].kind != K_PS2 && disc_tid >= 0) TerminateThread(disc_tid);
 	if (cv[i].kind == K_DISC) { // the BIOS: PS2LOGO checks and runs the BOOT2 path; PS1DRV takes file name + version
