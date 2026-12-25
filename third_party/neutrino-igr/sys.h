@@ -37,7 +37,6 @@ int ChangeThreadPriority(int id, int priority);
 int iChangeThreadPriority(int id, int priority);
 int iWakeupThread(int id);
 int SuspendThread(int id);
-int iSuspendThread(int id);
 int ResumeThread(int id);
 int iSifDmaStat(u32 id);
 void InitTLB(void);
