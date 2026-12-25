@@ -29,7 +29,7 @@ jobs:
     container: ghcr.io/ps2max32/ps2max:llvm-c8583461439e # LLVM_REF in that release's ps2max.deps
     steps:
       - uses: actions/checkout@v7
-      - run: bash tools/build_neutrino.sh
+      - run: MENU_TEST=1 bash tools/build_neutrino.sh
       - uses: actions/upload-artifact@v7
         with:
           name: neutrino
