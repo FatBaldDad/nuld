@@ -288,6 +288,7 @@ edit(L, "    mod_ee_core.sFileName = sys.eecore_elf;\n",
 edit(L, "    // Add simple checksum over the module data\n",
      "    if (ra_path != NULL) // ORBIT phase 16b\n"
      "        irxptr_end = ra_place(ra_path, irxtable, irxptr_end);\n"
+     "    sys.eecore.ModStorageEnd = irxptr_end; // with the cheats and the watch list: kernel_unpatch() looks for it\n"
      "    sys.eecore.IgrLang = igr_lang; // ORBIT phase 18 (the menu's save buffer stays in ee_core: #12)\n\n"
      "    // Add simple checksum over the module data\n")
 
