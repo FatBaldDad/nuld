@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the NULD fork of Neutrino (base: ps2max32/neutrino v1.9.0-beta5) into dist/neutrino/.
+# Build the NULD fork of Neutrino (base: ps2max32/neutrino v1.9.0-beta6) into dist/neutrino/.
 # This base is built with ps2max's LLVM, so this runs in ps2max's container (as release.yml does):
 #   docker run --rm -v "$PWD:/nuld" ghcr.io/ps2max32/ps2max:llvm-c8583461439e bash /nuld/tools/build_neutrino.sh
 #
@@ -11,7 +11,7 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 FORK="$REPO/third_party/neutrino-igr"
 WORK="${WORK:-$HOME/orbit-build}"
 OUT="$WORK/out"
-BASE=v1.9.0-beta5
+BASE=v1.9.0-beta6
 mkdir -p "$WORK"
 cd "$WORK"
 [ -d neutrino-1.9 ] || git clone -q https://github.com/ps2max32/neutrino.git neutrino-1.9

@@ -11,19 +11,6 @@
 
 enum { INTC_SBUS = 1, INTC_VBLANK_E = 3 };
 
-typedef struct
-{
-    int status;
-    void *func;
-    void *stack;
-    int stack_size;
-    void *gp_reg;
-    int initial_priority;
-    int current_priority;
-    u32 attr;
-    u32 option;
-} ee_thread_t;
-
 void ResetEE(u32 init_bitfield);
 void iResetEE(u32 init_bitfield);
 void Exit(int code);
@@ -31,8 +18,6 @@ int AddIntcHandler(int cause, int (*handler)(int cause), int next);
 int EnableIntc(int cause);
 int iDisableIntc(int cause);
 int iDisableDmac(int channel);
-int CreateThread(ee_thread_t *thread);
-int StartThread(int id, void *args);
 int ChangeThreadPriority(int id, int priority);
 int iChangeThreadPriority(int id, int priority);
 int iWakeupThread(int id);

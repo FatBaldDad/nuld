@@ -1,4 +1,4 @@
-"""Apply the ORBIT IGR integration edits to a Neutrino v1.9.0-beta5 checkout (cwd = neutrino root)."""
+"""Apply the ORBIT IGR integration edits to a Neutrino v1.9.0-beta6 checkout (cwd = neutrino root)."""
 import re
 from pathlib import Path
 
@@ -91,10 +91,10 @@ edit("ee/loader/src/main.c",
 #    the cache, then ExecPS2s without a flush (ps2sdk's own ELF loaders flush first). On the console some builds of
 #    ee_core never started (black screen) while PCSX2, which does not model the caches, ran them all
 edit("ee/loader/src/main.c",
-     "    ExecPS2((void *)eh->entry, NULL, ee_core_argc, ee_core_argv);",
+     "    exec_as_thread_1((void *)eh->entry, ee_core_argc, ee_core_argv);",
      "    FlushCache(0); // ORBIT: see patch_neutrino.py\n"
      "    FlushCache(2);\n"
-     "    ExecPS2((void *)eh->entry, NULL, ee_core_argc, ee_core_argv);")
+     "    exec_as_thread_1((void *)eh->entry, ee_core_argc, ee_core_argv);")
 
 # 5. phase 13 (in-game menu): GSM records the game's DISPFB1/2, PMODE, DISPLAY1/2 and SMODE2 writes, so the menu
 #    knows the shown frame. The breakpoint mask widens from PMODE/SMODE2/DISPLAY1/2 to the whole 0x00-0xF0 block
@@ -231,7 +231,7 @@ static void ra_read(const char *path)
 static uint8_t *ra_place(const char *path, irxtab_t *tab, uint8_t *end)
 {
     struct ra_watch_file *h = (struct ra_watch_file *)ra_file;
-    uint32_t i, sum = 0, *list = (uint32_t *)(((uint32_t)end + 15) & ~15);
+    uint32_t i, sum = 0, *list;
     uint8_t *mbox;
     int k, d;
     if (ra_file == NULL || ra_file_len < (int)sizeof(*h) || h->magic != RA_WATCH_MAGIC || h->count == 0 ||
@@ -239,6 +239,7 @@ static uint8_t *ra_place(const char *path, irxtab_t *tab, uint8_t *end)
         printf("ORBIT ra: %s is not a watch list: no telemetry\n", path);
         return end;
     }
+    list = (uint32_t *)skip_zero_word((uint8_t *)(((uint32_t)end + 15) & ~15), 4 * h->count);
     memcpy(list, ra_file + sizeof(*h), 4 * h->count);
     for (i = 0; i < h->count; i++) {
         uint32_t z = RA_WATCH_SIZE(list[i]);
@@ -251,10 +252,12 @@ static uint8_t *ra_place(const char *path, irxtab_t *tab, uint8_t *end)
         return end;
     }
     end  = (uint8_t *)(list + h->count);
+    uint32_t mbox_sz = 64 + RA_SNAP_TOTAL_FOR(h->bytes);
     mbox = (uint8_t *)sys.eecore.ModStorageStart + EEC_MOD_CHECKSUM_COUNT * 4096;
     if (end > mbox)
         mbox = (uint8_t *)(((uint32_t)end + 63) & ~63);
-    memset(mbox, 0, 64 + RA_SNAP_TOTAL_FOR(h->bytes));
+    mbox = (uint8_t *)(((uint32_t)skip_zero_word(mbox, mbox_sz) + 63) & ~63);
+    memset(mbox, 0, mbox_sz);
     for (i = 0; i < (uint32_t)tab->count; i++) {
         char *a = (char *)tab->modules[i].args;
         for (k = 0; a != NULL && k + 13 <= (int)tab->modules[i].arg_len; k++)
@@ -267,13 +270,13 @@ static uint8_t *ra_place(const char *path, irxtab_t *tab, uint8_t *end)
     sys.eecore.RaBytes = h->bytes;
     sys.eecore.RaMbox  = mbox;
     // NULD phase 19: the launcher's tail of notice titles, {count, "RATL"} last, copied after the snapshot buffer
-    uint8_t *t = mbox + 64 + RA_SNAP_TOTAL_FOR(h->bytes);
     uint32_t *tail = (uint32_t *)(ra_file + ra_file_len - 8), nt = 0;
     if (!(ra_file_len & 3) && tail[1] == EEC_RA_TITLES_MAGIC && tail[0] <= 128 &&
-        ra_file_len >= (int)(sizeof(*h) + 4 * h->count + 8 + EEC_RA_TITLE * tail[0])) {
+        ra_file_len >= (int)(sizeof(*h) + 4 * h->count + 8 + EEC_RA_TITLE * tail[0]))
         nt = tail[0];
+    uint8_t *t = skip_zero_word(mbox + mbox_sz, EEC_RA_TITLE * nt);
+    if (nt > 0)
         memcpy(t, (uint8_t *)tail - EEC_RA_TITLE * nt, EEC_RA_TITLE * nt);
-    }
     sys.eecore.RaTitles = t;
     sys.eecore.RaTitleCount = nt;
     printf("ORBIT ra: %u entries (%u bytes) at %p, mailbox %p, %u titles\n", (unsigned)h->count, (unsigned)h->bytes,
@@ -296,12 +299,12 @@ edit(L, "    mod_ee_core.sFileName = sys.eecore_elf;\n",
      "    if (ra_path != NULL) // ORBIT phase 17: before the IOP reboot, while mass0: is still mounted\n"
      "        ra_read(ra_path);\n"
      "    mod_ee_core.sFileName = sys.eecore_elf;\n")
-edit(L, "    // Add simple checksum over the module data\n",
+edit(L, "    // The word between the modules that games expect to be 0\n",
      "    if (ra_path != NULL) // ORBIT phase 16b\n"
      "        irxptr_end = ra_place(ra_path, irxtable, irxptr_end);\n"
      "    sys.eecore.ModStorageEnd = irxptr_end; // with the cheats and the watch list: kernel_unpatch() looks for it\n"
      "    sys.eecore.IgrLang = igr_lang; // ORBIT phase 18 (the menu's save buffer stays in ee_core: #12)\n\n"
-     "    // Add simple checksum over the module data\n")
+     "    // The word between the modules that games expect to be 0\n")
 
 # 7. ZSO (LZ4-compressed ISO, OPL / maxcso format) from any FHI device: USB, MX4SIO, HDD exFAT, MMCE, udpfs. zso.c
 #    is NULD's src/zso.c (build_neutrino.sh copies it). The loader reads the image's PVD, layer size and SYSTEM.CNF

@@ -15,7 +15,7 @@ import hashlib, os, re, shutil, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FILES = [  # asset, path on the USB, built file
     ("launcher.elf", "launcher.elf", "launcher.elf"),
-    # not neutrino/: v1.9.0-beta5 needs its whole folder (new modules, changed configs), more than UPD_MAXF files. On
+    # not neutrino/: v1.9.0-beta6 needs its whole folder (new modules, changed configs), more than UPD_MAXF files. On
     # top of an older folder its files alone start no game, so a console keeps its Neutrino until the zip is copied
 ]
 KEY_HOST, KEY = "nuld", "~/.orbit/update-key.pem"

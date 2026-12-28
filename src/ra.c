@@ -142,9 +142,15 @@ int ra_prepare(int i, char *arg, int n)
 	if (ok && (f = fopen(path, "w"))) {
 		ok = fputs("# written by NULD at each launch (phase 16b): RetroAchievements agent in the game\n"
 		           "name = \"NULD RetroAchievements\"\n", f) >= 0;
-		if (src[(int)cv[i].src].type != SRC_UDPFS) // a nuld game's bsd-udpfs config already loads these (phase 17)
-			ok &= fprintf(f, "depends = [\"i_dev9_hidden\"]\n[[module]]\nfile = \"smap.irx\"\nenv = [\"EE\"]\n"
+		int st = src[(int)cv[i].src].type;
+		if (st == SRC_HDD) // bsd-ata manages DEV9 (dev9_use = "ata"); hide it from the game so SMAP stays ours
+			ok &= fputs("default_dev9 = \"hide\"\n", f) >= 0;
+		if (st != SRC_UDPFS && st != SRC_UDPBD) { // udpfs / udpbd configs already load DEV9, smap and ministack
+			if (st != SRC_HDD)
+				ok &= fputs("depends = [\"dev9-hide\"]\n", f) >= 0;
+			ok &= fprintf(f, "[[module]]\nfile = \"smap.irx\"\nenv = [\"EE\"]\n"
 			                 "[[module]]\nfile = \"ministack.irx\"\nargs = [\"ip=%s\"]\nenv = [\"EE\"]\n", ra_me) > 0;
+		}
 		// load_order 30: after smap / ministack (20, the default). -cfg modules come first in Neutrino's list, so for a
 		// nuld game the agent loaded before bsd-udpfs' ministack and never ran (console, 2026-10-03)
 		ok &= fprintf(f, "[[module]]\nfile = \"raagent.irx\"\nargs = [\"srv=%s\", \"me=%s\"]\nenv = [\"EE\"]\nload_order = 30\n",

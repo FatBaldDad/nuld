@@ -16,8 +16,6 @@ SYSCALL(AddIntcHandler, 0x10);
 SYSCALL(_EnableIntc, 0x14);
 SYSCALL(_iDisableIntc, -0x1b);
 SYSCALL(_iDisableDmac, -0x1d);
-SYSCALL(CreateThread, 0x20);
-SYSCALL(StartThread, 0x22);
 SYSCALL(ChangeThreadPriority, 0x29);
 SYSCALL(iChangeThreadPriority, -0x2a);
 SYSCALL(iWakeupThread, -0x34);
