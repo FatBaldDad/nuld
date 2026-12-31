@@ -1,32 +1,20 @@
 name: Release
-# A v* tag builds everything and leaves a DRAFT release: publishing it reaches every console (self-update), so that
-# step stays manual. On a PR that touches the release path, the same packaging runs unsigned, as a check.
+# NULD's Neutrino for RiptOPL's RetroAchievements kits: tools/build_neutrino.sh builds the files NULD changes (BASE there
+# is the official release they are made for), and they go over that release's folder.
+#
+# A new Neutrino: set BASE, and the container below to the LLVM_REF in that release's ps2max.deps, then push. The run's
+# "kit" is for testing. A tag neutrino-<version> publishes it. Its name and SHA-256 then go into RiptOPL's
+# third_party/orbit-neutrino/release.json.
 on:
   push:
-    branches: ['ci-**']
-    tags: ['v*']
-  pull_request:
-    paths: [.github/workflows/release.yml, tools/**, third_party/**]
+    branches: [riptopl]
+    tags: ['neutrino-*']
 permissions:
   contents: read
-env:
-  NEUTRINO: v1.9.0-beta5 # the official release the fork is based on (tools/build_neutrino.sh)
 jobs:
-  ps2:
+  build:
     runs-on: ubuntu-latest
-    container: ps2dev/ps2dev:v2.0.0
-    steps:
-      - run: apk add --no-cache make bash git python3
-      - uses: actions/checkout@v7
-      - run: make
-      - uses: actions/upload-artifact@v7
-        with:
-          name: ps2
-          path: launcher.elf
-
-  neutrino:
-    runs-on: ubuntu-latest
-    container: ghcr.io/ps2max32/ps2max:llvm-c8583461439e # LLVM_REF in that release's ps2max.deps
+    container: ghcr.io/ps2max32/ps2max:llvm-c8583461439e
     steps:
       - uses: actions/checkout@v7
       - run: bash tools/build_neutrino.sh
@@ -35,8 +23,8 @@ jobs:
           name: neutrino
           path: dist/neutrino/
 
-  package:
-    needs: [ps2, neutrino]
+  kit:
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -46,33 +34,25 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          name: ps2
-      - uses: actions/download-artifact@v8
-        with:
           name: neutrino
           path: dist/neutrino
-      - run: sudo apt-get update && sudo apt-get install -y libssl-dev p7zip-full
-      - run: make nuld_hash
-      - name: Official Neutrino release
+      - name: Pack
         run: |
-          gh release download "$NEUTRINO" -R ps2max32/neutrino -p "neutrino_$NEUTRINO.7z" -D "$RUNNER_TEMP"
-          7z x -o"$RUNNER_TEMP/neutrino" "$RUNNER_TEMP/neutrino_$NEUTRINO.7z"
-      - name: Package
-        env:
-          NULD_UPDATE_KEY: ${{ startsWith(github.ref, 'refs/tags/') && secrets.NULD_UPDATE_KEY || '' }}
-          NULD_UNSIGNED: ${{ startsWith(github.ref, 'refs/tags/') && '0' || '1' }}
-        run: |
-          if [ "$NULD_UNSIGNED" = 0 ]; then ver="$GITHUB_REF_NAME"
-          else ver=$(sed -n 's/^#define NULD_VERSION "\([^"]*\)".*/\1/p' src/launcher.h); fi
-          [ "$NULD_UNSIGNED" = 1 ] || [ -n "$NULD_UPDATE_KEY" ] || { echo "secret NULD_UPDATE_KEY missing"; exit 1; }
-          python3 tools/make_release.py "$ver" "$RUNNER_TEMP/neutrino" "$RUNNER_TEMP/neutrino/udpfs_server/udpfs_server.py"
-          echo "VER=$ver" >> "$GITHUB_ENV"
-      - name: Draft release
-        if: startsWith(github.ref, 'refs/tags/')
-        run: gh release create "$VER" --draft --title "NULD $VER" --notes-file "docs/releases/release-$VER.md" "dist/NULD-$VER.zip" dist/NULD-$VER-update/*
-      - name: Dry run result
-        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-        uses: actions/upload-artifact@v7
+          base=$(sed -n 's/^BASE=//p' tools/build_neutrino.sh)
+          kit=NULD-neutrino-${base#v}
+          gh release download "$base" -R ps2max32/neutrino -p "neutrino_$base.7z"
+          7z x -o"$kit/neutrino" "neutrino_$base.7z"
+          rm -r "$kit/neutrino/udpfs_server" # the PC's part
+          cp -r dist/neutrino/. third_party/neutrino-igr/LICENSE "$kit/neutrino/"
+          # one date and one order: the same files give the same archive
+          find "$kit" -exec touch -d "$(git log -1 --format=%cI)" {} +
+          find "$kit" -type f | LC_ALL=C sort | TZ=UTC zip -X -9 -@ "$kit.zip"
+          sha256sum "$kit.zip" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
         with:
-          name: release-dry-run
-          path: dist/NULD-*
+          name: kit
+          path: NULD-neutrino-*.zip
+      - name: Release
+        if: github.ref_type == 'tag'
+        run: |
+          gh release create "$GITHUB_REF_NAME" NULD-neutrino-*.zip --prerelease --title "$GITHUB_REF_NAME for RiptOPL's RetroAchievements kits" --notes "The \`neutrino/\` folder of [RiptOPL](https://github.com/NathanNeurotic/RiptOPL)'s RetroAchievements kits: [NULD](https://github.com/danielnuld/nuld)'s Neutrino by [danielnuld](https://github.com/danielnuld), kept here for [xeRAbora](https://github.com/hacan359/xerabora). Built by [this run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) from $GITHUB_SHA. Neutrino is by [Maximus32](https://github.com/rickgaiser) and contributors, AFL-3.0; the licence is in the folder."
